@@ -32,7 +32,7 @@ router.post('/:tripId', async function (req:CustomRequest, res) {
             message: "Content added to the trip", content: content
         })
     }
-    catch(err){
+    catch {
         return res.status(HttpStatusCode.ServerError).json({
             message: "Server Error: Error in adding the content"
         })
@@ -71,7 +71,7 @@ router.put("/:tripId/edit/:contentId", async function (req:CustomRequest, res) {
             message: "Trip Content updated", content: content
         })
     }
-    catch(err){
+    catch {
         return res.status(HttpStatusCode.ServerError).json({
             message: "Server Error: Error in updating the content"
         })
@@ -101,7 +101,7 @@ router.delete("/:tripId/delete/:contentId", async function (req:CustomRequest, r
             deletedContent: content
         })
     }
-    catch(err){
+    catch {
         return res.status(HttpStatusCode.ServerError).json({
             message: "Server Error: Error in deleting the content"
         })

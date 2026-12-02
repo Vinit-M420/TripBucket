@@ -37,7 +37,7 @@ router.post("/", async function (req:CustomRequest, res) {
     }
 
     const { destination, from_date, to_date, bannerURL, isPublic } = req.body;
-    let existingTrip = await TripModel.findOne({ userId, destination }); 
+    const existingTrip = await TripModel.findOne({ userId, destination }); 
     if (existingTrip){
         return res.status(HttpStatusCode.Forbidden).json({
             message: "Trip to this destination already exists"
@@ -120,7 +120,7 @@ router.put("/edit/:id", async function (req:CustomRequest, res) {
             message: "Trip updated", 
             trip: updatedTrip
             })
-    } catch(err) {
+    } catch {
         return res.status(HttpStatusCode.ServerError).json({
              error: "Server Error: Failed to update the trip"
         })
@@ -149,7 +149,7 @@ router.delete("/delete/:id", async function (req:CustomRequest, res) {
             message: "Trip deleted",
             deletedTrip: deletedTrip
         })
-    } catch(err){
+    } catch {
         return res.status(HttpStatusCode.ServerError).json({
              error: "Server Error: Failed to delete the trip"
         })

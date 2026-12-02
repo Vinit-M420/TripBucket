@@ -33,7 +33,7 @@ export function userAuth(req: CustomRequest, res: Response, next: NextFunction) 
             next();
             
         })
-    } catch(err){
+    } catch {
         return res.status(HttpStatusCode.ServerError).json({
             message:"Server Error during authentication"
         })

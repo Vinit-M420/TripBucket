@@ -1,4 +1,4 @@
-import mongoose from "mongoose"
+import mongoose, { type UpdateQuery } from "mongoose"
 import dotenv   from 'dotenv';
 import {nanoid} from "nanoid";
 dotenv.config(); /// loads all the variable from .env file
@@ -38,7 +38,8 @@ const TripSchema = new mongoose.Schema({
 })
 
 TripSchema.pre("updateOne", function (next) {
-  const update = this.getUpdate() as any;
+  const update = this.getUpdate() as UpdateQuery<Record<string, unknown>> | null;
+  if (!update) return next();
   
   if (update.$set?.isPublic && !update.$set.shareId) {
     update.$set.shareId = nanoid(10);
