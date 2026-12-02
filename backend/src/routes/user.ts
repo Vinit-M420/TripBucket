@@ -17,7 +17,7 @@ router.post("/signup",  async function (req, res) {
     
     const user = await UserModel.findOne({ email: email })
     if (user){
-        res.status(HttpStatusCode.Forbidden).json({
+        return res.status(HttpStatusCode.Forbidden).json({
             message:"You are already signed up"
         })
     }
@@ -39,11 +39,11 @@ router.post("/signup",  async function (req, res) {
             email: email,
             password: hashedPass
         });
-        res.status(HttpStatusCode.Ok).json({
+        return res.status(HttpStatusCode.Ok).json({
             message:"User created Successfully"
         })
     } catch(err){
-        res.status(HttpStatusCode.Forbidden).json( {
+        return res.status(HttpStatusCode.Forbidden).json( {
             message: "Error in signing up the user",
             error: err
         } )

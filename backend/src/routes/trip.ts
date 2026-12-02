@@ -9,13 +9,13 @@ const router = express.Router();
 router.get("/public/:shareId", async function (req, res){
     const trip = await TripModel.findOne({ shareId: req.params.shareId, isPublic: true });
     if (!trip){
-        res.status(HttpStatusCode.Forbidden).json({
+        return res.status(HttpStatusCode.Forbidden).json({
             message:"No trip found"
         })
     }
     else{
         const contents = await ContentModel.find({ tripId: trip._id })
-        res.status(HttpStatusCode.Ok).json({ trip, contents })
+        return res.status(HttpStatusCode.Ok).json({ trip, contents })
     }
 });
 
@@ -50,11 +50,11 @@ router.post("/", async function (req:CustomRequest, res) {
         });
 
         if (!trip){
-            res.status(HttpStatusCode.InputError).json({
+            return res.status(HttpStatusCode.InputError).json({
                 message: "Failed to create the trip"
             })
         }
-        res.status(HttpStatusCode.Ok).json({ 
+        return res.status(HttpStatusCode.Ok).json({ 
             message: "Trip created", 
             destination, userId
         })
@@ -70,14 +70,14 @@ router.post("/", async function (req:CustomRequest, res) {
 router.get("/all", async function (req:CustomRequest, res) {
     const userId = req.userId
     const trips = await TripModel.find({ userId })
-    res.json({ trips })
+    return res.json({ trips })
 });
 
 router.get("/single/:tripId", async function (req:CustomRequest, res) {
     const userId = req.userId
     const { tripId } = req.params;
     const trip = await TripModel.findOne({ userId, _id: tripId })
-    res.json({ trip })
+    return res.json({ trip })
 });
 
 
