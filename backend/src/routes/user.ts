@@ -32,7 +32,7 @@ router.post("/signup",  async function (req, res) {
     }
 
     try{
-        const hashedPass = await bcrypt.hash(password, 5);
+        const hashedPass = await bcrypt.hash(password, 10);
         await UserModel.create({
             firstName: firstName,
             lastName: lastName,
@@ -103,7 +103,7 @@ router.put("/update", userAuth, async function (req:CustomRequest, res) {
     }
 
     try{
-        const hashedPass = await bcrypt.hash(password, 5);
+        const hashedPass = await bcrypt.hash(password, 10);
          await UserModel.updateOne(
             { _id: userId },  // ADD: filter by userId
             { firstName, lastName, email, password: hashedPass } 
@@ -118,7 +118,7 @@ router.put("/update", userAuth, async function (req:CustomRequest, res) {
 });
 
 ///
-router.patch("/forgotpass", async function (req, res) {
+router.patch("/forgotpass", userAuth, async function (req, res) {
     const parsed = ForgotPassSchema.safeParse(req.body);
     if (!parsed.success) {
         return res.status(HttpStatusCode.Forbidden).json({ 
@@ -135,7 +135,7 @@ router.patch("/forgotpass", async function (req, res) {
     }
 
     try{
-        const hashedPass = await bcrypt.hash(password, 5);
+        const hashedPass = await bcrypt.hash(password, 10);
         await user.updateOne({ password: hashedPass });
         res.json({ message: "Updated your password" });
     } 
