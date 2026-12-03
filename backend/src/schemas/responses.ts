@@ -4,6 +4,7 @@ export enum HttpStatusCode  {
     Unauthorized = 401,
     Forbidden    = 403,
     NotFound     = 404,
+    Conflict     = 409,
     InputError   = 411,
     ServerError  = 500,
     NoContent    = 204,
