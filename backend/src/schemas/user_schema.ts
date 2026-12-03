@@ -1,30 +1,38 @@
 import { z } from "zod";
 
-export const UserSignupSchema = z.object({
-        firstName: z.string().min(3).max(20 , { message:"First name can't be empty" }),
-        lastName:  z.string().min(3).max(20).optional(),
-        email:     z.email().min(8).max(20, { message: "Invalid email format" }),
-        password:  z.string()
-                    .min(8, { message: "Password must be at least 8 characters" })
-                    .max(20, { message: "Password must be at most 20 characters" })
-                    .refine((password) => {
-                      const hasUppercase = /[A-Z]/.test(password);
-                      const hasLowercase = /[a-z]/.test(password);
-                      const hasNumber = /[0-9]/.test(password);
-                      const hasSpecialCharacter = /[!@#$%^&*(),.?":{}|<>]/.test(password);
-      
-                    return hasUppercase && hasLowercase && hasNumber && hasSpecialCharacter;
-                    },{
-                    message: "Password must contain at least one uppercase, lowercase, number, and special character"
-                  })
-})
+const email = z.email({ message: "Invalid email format" })
+    .max(254, { message: "Email is too long" });
 
-export const UserSigninSchema = UserSignupSchema.pick({
-  email: true,
-  password: true,
+// Rules for choosing a new password (signup, update, reset).
+// Each rule has its own message so the user knows exactly what to fix.
+// bcrypt only uses the first 72 bytes, so that is the upper limit.
+const newPassword = z.string({ error: "Password is required" })
+    .min(8, { message: "Password must be at least 8 characters" })
+    .max(72, { message: "Password must be at most 72 characters" })
+    .regex(/[A-Z]/, { message: "Password must contain an uppercase letter" })
+    .regex(/[a-z]/, { message: "Password must contain a lowercase letter" })
+    .regex(/[0-9]/, { message: "Password must contain a number" })
+    .regex(/[^A-Za-z0-9]/, { message: "Password must contain a special character" });
+
+export const UserSignupSchema = z.object({
+    firstName: z.string({ error: "First name is required" }).trim()
+        .min(1, { message: "First name can't be empty" })
+        .max(30, { message: "First name must be at most 30 characters" }),
+    lastName: z.string().trim()
+        .max(30, { message: "Last name must be at most 30 characters" })
+        .optional(),
+    email,
+    password: newPassword,
 });
 
-export const ForgotPassSchema = UserSignupSchema.pick({
-  email: true,
-  firstName: true,
+// Login only checks that a password was sent: strength rules apply when a password
+// is chosen, not when it's typed in, or users with older passwords get locked out.
+export const UserSigninSchema = z.object({
+    email,
+    password: z.string({ error: "Password is required" }).min(1, { message: "Password is required" }),
+});
+
+export const ForgotPassSchema = z.object({
+    email,
+    password: newPassword,
 });
