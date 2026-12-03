@@ -72,18 +72,13 @@ router.patch("/forgotpass", userAuth, async function (req, res) {
     return res.status(HttpStatusCode.Ok).json({ message: "Updated your password" });
 });
 
-router.get("/get", userAuth, async function (req:CustomRequest, res) {
-    const userId = req.userId;
+router.get("/get", userAuth, async function (req: CustomRequest, res) {
+    // Never send the password hash to the browser
+    const user = await UserModel.findById(req.userId).select("-password");
+    if (!user) throw new AppError(HttpStatusCode.NotFound, "User not found");
 
-    try{
-        const response = await UserModel.findOne({ _id: userId });
-        res.json({ response })
-    }
-    catch {
-        return res.status(HttpStatusCode.ServerError).json({
-            message: "Error in finding the user's detail"
-        })
-    }
+    // Key stays "response": the profile page reads userdata.response.firstName etc.
+    return res.status(HttpStatusCode.Ok).json({ response: user });
 });
 
 export default router;
