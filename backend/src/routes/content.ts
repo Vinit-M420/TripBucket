@@ -8,119 +8,67 @@ import { AppError } from "../utils/AppError.js";
 const router = express.Router(); 
 router.use(userAuth);
 
-router.post('/:tripId', async function (req:CustomRequest, res) {
+router.post("/:tripId", async function (req: CustomRequest, res) {
     const userId = req.userId;
     const { tripId } = req.params;
 
-    const trip = await TripModel.find({ userId: userId, _id: tripId });
-    if (!trip){
-        return res.status(HttpStatusCode.InputError).json({
-            error: "Trip Not Found"
-        })
-    }
+    const tripExists = await TripModel.exists({ userId, _id: tripId });
+    if (!tripExists) throw new AppError(HttpStatusCode.NotFound, "Trip not found");
+
     const parsedContent = TripContentSchema.safeParse(req.body);
-        if (!parsedContent.success){
-             return res.status(HttpStatusCode.Forbidden).json({
-                message: "Incorrect format",
-                error: parsedContent.error
-            })
-    }
-    
+    if (!parsedContent.success) throw new AppError(HttpStatusCode.BadRequest, "Incorrect format");
+
     const { type, title, value } = parsedContent.data;
-    try{
-        const content = await ContentModel.create({ userId, tripId, type, title, value });
-        return res.status(HttpStatusCode.Ok).json({ 
-            message: "Content added to the trip", content: content
-        })
-    }
-    catch {
-        return res.status(HttpStatusCode.ServerError).json({
-            message: "Server Error: Error in adding the content"
-        })
-    }
-})
+    const content = await ContentModel.create({ userId, tripId, type, title, value });
+    return res.status(HttpStatusCode.Ok).json({ message: "Content added to the trip", content });
+});
 
-router.put("/:tripId/edit/:contentId", async function (req:CustomRequest, res) {
+router.put("/:tripId/edit/:contentId", async function (req: CustomRequest, res) {
     const userId = req.userId;
     const { tripId, contentId } = req.params;
-    const content = await ContentModel.findOne({ userId, tripId, _id: contentId });
-    if (!content){
-        return res.status(HttpStatusCode.InputError).json({
-            error: "Content Not Found"
-        })
-    }
 
-    const PartialContentSchema = TripContentSchema.partial();
-    const parsedContent = PartialContentSchema.safeParse(req.body);
-        if (!parsedContent.success){
-             return res.status(HttpStatusCode.Forbidden).json({
-                message: "Incorrect format",
-                error: parsedContent.error
-            })
-    }
-    const updateData = parsedContent.data;
-    try{
-        const content = await ContentModel.findOneAndUpdate({ _id: contentId, userId, tripId }, 
-            updateData, { new: true, runValidators: true });
-        
-        if (!content) {
-            return res.status(HttpStatusCode.InputError).json({
-            error: "Content Not Updated"
-            })
-        }
-        return res.status(HttpStatusCode.Ok).json({ 
-            message: "Trip Content updated", content: content
-        })
-    }
-    catch {
-        return res.status(HttpStatusCode.ServerError).json({
-            message: "Server Error: Error in updating the content"
-        })
-    }
-})
+    const parsedContent = TripContentSchema.partial().safeParse(req.body);
+    if (!parsedContent.success) throw new AppError(HttpStatusCode.BadRequest, "Incorrect format");
 
-router.delete("/:tripId/delete/:contentId", async function (req:CustomRequest, res) {
+    const content = await ContentModel.findOneAndUpdate(
+        { _id: contentId, userId, tripId },
+        parsedContent.data,
+        { new: true, runValidators: true }
+    );
+    if (!content) throw new AppError(HttpStatusCode.NotFound, "Content not found");
+
+    return res.status(HttpStatusCode.Ok).json({ message: "Trip Content updated", content });
+});
+
+router.delete("/:tripId/delete/:contentId", async function (req: CustomRequest, res) {
     const userId = req.userId;
     const { tripId, contentId } = req.params;
+
     const content = await ContentModel.findOneAndDelete({ userId, tripId, _id: contentId });
-    if (!content) throw new AppError(HttpStatusCode.BadRequest, 'Content not found');
-    
-    return res.status(HttpStatusCode.Ok).json({ 
-        message: "Trip Content is deleted successfully", deletedContent: content 
+    if (!content) throw new AppError(HttpStatusCode.NotFound, "Content not found");
+
+    return res.status(HttpStatusCode.Ok).json({
+        message: "Trip Content is deleted successfully", deletedContent: content
     });
 });
 
-router.get("/:tripId/all", async function (req:CustomRequest, res) {
+router.get("/:tripId/all", async function (req: CustomRequest, res) {
     const userId = req.userId;
     const { tripId } = req.params;
-    const content =  await ContentModel.find({ userId: userId, tripId: tripId });
-    if (content.length === 0){
-        return res.status(HttpStatusCode.NoContent).json({
-            message: "No Trip Content Not Found"
-        })
-    }
 
-    res.status(HttpStatusCode.Ok).json({
-            // message: "Content Found",
-            content
-    })
+    // An empty list is a normal result, not an error: always 200 with an array
+    const content = await ContentModel.find({ userId, tripId });
+    return res.status(HttpStatusCode.Ok).json({ content });
 });
 
-router.get("/:tripId/:contentId", async function (req:CustomRequest, res) {
+router.get("/:tripId/:contentId", async function (req: CustomRequest, res) {
     const userId = req.userId;
     const { tripId, contentId } = req.params;
-    const content =  await ContentModel.findOne({ userId, tripId, _id: contentId });
-    
-    if (!content){
-        return res.status(HttpStatusCode.Unauthorized).json({
-            error: "No Trip Content Not Found"
-        })
-    }
 
-    res.status(HttpStatusCode.Ok).json({
-            // message: "Content Found",
-            content
-    })
+    const content = await ContentModel.findOne({ userId, tripId, _id: contentId });
+    if (!content) throw new AppError(HttpStatusCode.NotFound, "Content not found");
+
+    return res.status(HttpStatusCode.Ok).json({ content });
 });
 
 export default router;
