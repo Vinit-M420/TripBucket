@@ -3,6 +3,7 @@ import { TripModel, ContentModel } from "../db/db.js";
 import { userAuth, type CustomRequest } from "../middleware/user_auth.js"
 import { HttpStatusCode } from "../schemas/responses.js"
 import { TripContentSchema } from "../schemas/content_schema.js";
+import { AppError } from "../utils/AppError.js";
 
 const router = express.Router(); 
 router.use(userAuth);
@@ -81,32 +82,12 @@ router.put("/:tripId/edit/:contentId", async function (req:CustomRequest, res) {
 router.delete("/:tripId/delete/:contentId", async function (req:CustomRequest, res) {
     const userId = req.userId;
     const { tripId, contentId } = req.params;
-    const content = await ContentModel.findOne({ userId, tripId, _id: contentId });
-    if (!content){
-        return res.status(HttpStatusCode.InputError).json({
-            error: "Content Not Found"
-        })
-    }
-
-    try{
-        const content = await ContentModel.findOneAndDelete({ _id: contentId, userId, tripId });
-        
-        if (!content) {
-            return res.status(HttpStatusCode.InputError).json({
-            error: "Content Not Deleted"
-            })
-        }
-        res.status(HttpStatusCode.Ok).json({
-            message: "Trip Content is deleted successfully",
-            deletedContent: content
-        })
-    }
-    catch {
-        return res.status(HttpStatusCode.ServerError).json({
-            message: "Server Error: Error in deleting the content"
-        })
-    }
-
+    const content = await ContentModel.findOneAndDelete({ userId, tripId, _id: contentId });
+    if (!content) throw new AppError(HttpStatusCode.BadRequest, 'Content not found');
+    
+    return res.status(HttpStatusCode.Ok).json({ 
+        message: "Trip Content is deleted successfully", deletedContent: content 
+    });
 });
 
 router.get("/:tripId/all", async function (req:CustomRequest, res) {

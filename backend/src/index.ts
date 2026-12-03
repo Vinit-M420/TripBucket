@@ -5,6 +5,7 @@ import userRoutes from "./routes/user.js";
 import tripRoutes from "./routes/trip.js";
 import contentRoutes from "./routes/content.js"
 import connectToDatabase from "./db/db.js";
+import { errorHandler } from "./middleware/error_handler.js";
 
 const app = express();
 dotenv.config();
@@ -16,6 +17,7 @@ app.use(express.json());
 app.use("/api/v1/user", userRoutes);
 app.use("/api/v1/trip", tripRoutes);
 app.use("/api/v1/content", contentRoutes);
+app.use(errorHandler);
 
 // DB connection
 connectToDatabase().then(() => {
