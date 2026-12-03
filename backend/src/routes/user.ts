@@ -24,45 +24,29 @@ router.post("/signup", async function (req, res) {
     return res.status(HttpStatusCode.Ok).json({ message: "User created Successfully" });
 });
 
-
 router.post("/login",  async function (req, res) {
-    const parsed = UserSigninSchema.safeParse(req.body);
-    if (!parsed.success) {
-        return res.status(HttpStatusCode.Forbidden).json({ 
-            message: "Incorrect format" 
-        });
-    }
+    // Throws a ZodError on bad input; errorHandler turns it into a 400
+    const { email, password } = UserSigninSchema.parse(req.body);
 
-    const { email, password } = parsed.data;
+    const user = await UserModel.findOne({ email });
+    // Same status and message for unknown email and wrong password,
+    // so the login form can't be used to check which emails have accounts
+    if (!user) throw new AppError(HttpStatusCode.Unauthorized, "Invalid email or password");
 
-    const user = await UserModel.findOne({ email: email })
-    if (!user){
-        return res.status(HttpStatusCode.Forbidden).json({
-            message:"You are not signed up. Please sign up first"
-        })     
-    }
+    const passMatch = await bcrypt.compare(password, user.password);
+    if (!passMatch) throw new AppError(HttpStatusCode.Unauthorized, "Invalid email or password");
 
-    try{
-        const passMatch = await bcrypt.compare(password, user.password);
-        if (!passMatch){
-            return res.status(HttpStatusCode.InputError).json({ message: "Invalid email or password" });
-        }
-        else{
-            const token = jwt.sign({
-                id: user._id.toString( )} , 
-                process.env.JWT_SECRET  || '', 
-                { expiresIn: "7d" });
-                
-            return res.status(HttpStatusCode.Ok).json({ token: token })
-        }
-    } catch {
-        return res.status(HttpStatusCode.ServerError).json({ 
-            message: "Server error while signing in" });
-    }
+    const token = jwt.sign({
+        id: user._id.toString( )} , 
+        process.env.JWT_SECRET  || '', 
+        { expiresIn: "7d" });
+        
+    return res.status(HttpStatusCode.Ok).json({ token: token })
+    
 });
 
 
-///
+
 router.put("/update", userAuth, async function (req:CustomRequest, res) {
     const userId = req.userId;
     const { firstName, lastName, email, password } = req.body;
