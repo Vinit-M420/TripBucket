@@ -25,6 +25,9 @@ export const UserSignupSchema = z.object({
     password: newPassword,
 });
 
+// Profile edit: same rules as signup, but the password is only changed when one is sent
+export const UserUpdateSchema = UserSignupSchema.partial({ password: true });
+
 // Login only checks that a password was sent: strength rules apply when a password
 // is chosen, not when it's typed in, or users with older passwords get locked out.
 export const UserSigninSchema = z.object({

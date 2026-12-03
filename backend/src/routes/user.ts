@@ -4,7 +4,7 @@ import jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
 import { UserModel } from "../db/db.js";
 import { HttpStatusCode } from "../schemas/responses.js"
-import { ForgotPassSchema, UserSigninSchema, UserSignupSchema } from "../schemas/user_schema.js";
+import { ForgotPassSchema, UserSigninSchema, UserSignupSchema, UserUpdateSchema } from "../schemas/user_schema.js";
 import { userAuth, type CustomRequest } from "../middleware/user_auth.js"
 import { AppError } from "../utils/AppError.js";
 dotenv.config();
@@ -47,35 +47,21 @@ router.post("/login",  async function (req, res) {
 
 
 
-router.put("/update", userAuth, async function (req:CustomRequest, res) {
-    const userId = req.userId;
-    const { firstName, lastName, email, password } = req.body;
-    
-    const parsedDataWithSuccess = UserSignupSchema.safeParse(req.body);
+router.put("/update", userAuth, async function (req: CustomRequest, res) {
+    const { firstName, lastName, email, password } = UserUpdateSchema.parse(req.body);
 
-    if (!parsedDataWithSuccess.success){
-        return res.status(HttpStatusCode.BadRequest).json({
-            message: "New Email or Password has incorrect format",
-            errors: parsedDataWithSuccess.error,
-        });
-    }
+    // The profile page leaves out the password when it isn't being changed
+    const update = password
+        ? { firstName, lastName, email, password: await bcrypt.hash(password, 10) }
+        : { firstName, lastName, email };
 
-    try{
-        const hashedPass = await bcrypt.hash(password, 10);
-         await UserModel.updateOne(
-            { _id: userId },  // ADD: filter by userId
-            { firstName, lastName, email, password: hashedPass } 
-        );
-        res.json({ message: "Updated your user details" })
-    }
-    catch {
-        return res.status(HttpStatusCode.ServerError).json({
-            message: "Error in updating the user's detail"
-        })
-    }
+    // An email already used by another account is a duplicate key error -> 409 from errorHandler
+    const result = await UserModel.updateOne({ _id: req.userId }, update, { runValidators: true });
+    if (result.matchedCount === 0) throw new AppError(HttpStatusCode.NotFound, "User not found");
+
+    return res.status(HttpStatusCode.Ok).json({ message: "Updated your user details" });
 });
 
-///
 router.patch("/forgotpass", userAuth, async function (req, res) {
     const parsed = ForgotPassSchema.safeParse(req.body);
     if (!parsed.success) {
