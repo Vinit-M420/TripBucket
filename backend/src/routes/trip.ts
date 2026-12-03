@@ -3,157 +3,66 @@ import { ContentModel, TripModel } from "../db/db.js";
 import { userAuth, type CustomRequest } from "../middleware/user_auth.js";
 import { UserTripSchema } from "../schemas/trip_schema.js";
 import { HttpStatusCode } from "../schemas/responses.js"
+import { AppError } from "../utils/AppError.js";
 
 const router = express.Router(); 
 
 router.get("/public/:shareId", async function (req, res){
     const trip = await TripModel.findOne({ shareId: req.params.shareId, isPublic: true });
-    if (!trip){
-        return res.status(HttpStatusCode.Forbidden).json({
-            message:"No trip found"
-        })
-    }
-    else{
-        const contents = await ContentModel.find({ tripId: trip._id })
-        return res.status(HttpStatusCode.Ok).json({ trip, contents })
-    }
+    if (!trip) throw new AppError(HttpStatusCode.NotFound, "No trip found");
+
+    const contents = await ContentModel.find({ tripId: trip._id });
+    return res.status(HttpStatusCode.Ok).json({ trip, contents });
 });
 
 router.use(userAuth);
 
-router.post("/", async function (req:CustomRequest, res) {
-    const userId = req.userId;
-    if (!userId) {
-        return res.status(HttpStatusCode.Unauthorized).json({
-            message: "User not authenticated"
-        });
-    }
+router.post("/", async function (req: CustomRequest, res) {
+    // userAuth has already rejected requests without a valid token, so req.userId is set
+    const { destination, from_date, to_date, bannerURL, isPublic } = UserTripSchema.parse(req.body);
 
-    const parsedTrip= UserTripSchema.safeParse(req.body);
-    if (!parsedTrip.success){
-         return res.status(HttpStatusCode.Forbidden).json({
-            message: "Incorrect format"
-        })
-    }
+    if (await TripModel.exists({ userId: req.userId, destination }))
+        throw new AppError(HttpStatusCode.Conflict, "Trip to this destination already exists");
 
-    const { destination, from_date, to_date, bannerURL, isPublic } = req.body;
-    const existingTrip = await TripModel.findOne({ userId, destination }); 
-    if (existingTrip){
-        return res.status(HttpStatusCode.Forbidden).json({
-            message: "Trip to this destination already exists"
-        })
-    }
-
-    try{
-        const trip = await TripModel.create({
-            userId , destination, from_date, to_date, bannerURL, isPublic
-        });
-
-        if (!trip){
-            return res.status(HttpStatusCode.InputError).json({
-                message: "Failed to create the trip"
-            })
-        }
-        return res.status(HttpStatusCode.Ok).json({ 
-            message: "Trip created", 
-            destination, userId
-        })
-    }
-    catch(err){
-        res.status(HttpStatusCode.InputError).json({ 
-            message: "Wrong Details",
-            error: err
-        })
-    }
+    await TripModel.create({ userId: req.userId, destination, from_date, to_date, bannerURL, isPublic });
+    return res.status(HttpStatusCode.Ok).json({ message: "Trip created", destination, userId: req.userId });
 });
 
 router.get("/all", async function (req:CustomRequest, res) {
-    const userId = req.userId
-    const trips = await TripModel.find({ userId })
+    const trips = await TripModel.find({ userId : req.userId })
     return res.json({ trips })
 });
 
-router.get("/single/:tripId", async function (req:CustomRequest, res) {
-    const userId = req.userId
-    const { tripId } = req.params;
-    const trip = await TripModel.findOne({ userId, _id: tripId })
-    return res.json({ trip })
+router.get("/single/:tripId", async function (req: CustomRequest, res) {
+    const trip = await TripModel.findOne({ userId: req.userId, _id: req.params.tripId });
+    if (!trip) throw new AppError(HttpStatusCode.NotFound, "No trip found");
+
+    return res.status(HttpStatusCode.Ok).json({ trip });
 });
 
+router.put("/edit/:id", async function (req: CustomRequest, res) {
+    // Only validated trip fields are saved, never raw req.body (which could set userId, shareId...)
+    const updates = UserTripSchema.partial().parse(req.body);
 
-router.put("/edit/:id", async function (req:CustomRequest, res) {
-    const userId = req.userId;
-    const { id } = req.params;
+    // Keep updateOne: the pre("updateOne") hook in db.ts creates the shareId when a trip goes public.
+    // runValidators makes the update obey the Mongoose schema too.
+    const result = await TripModel.updateOne(
+        { _id: req.params.id, userId: req.userId }, updates, { runValidators: true }
+    );
+    // matchedCount, not modifiedCount: saving without changes is fine, a missing trip is not
+    if (result.matchedCount === 0) throw new AppError(HttpStatusCode.NotFound, "No trip found");
 
-    const trip = await TripModel.findOne({ userId, _id: id });
-    if (!trip) {
-        return res.status(HttpStatusCode.Unauthorized).json({
-            message: "No trip found"
-        });
-    }
-
-    const PartialTripSchema = UserTripSchema.partial();
-    const parsedTrip= PartialTripSchema.safeParse(req.body);
-    if (!parsedTrip.success){
-         return res.status(HttpStatusCode.Forbidden).json({
-            message: "Incorrect format"
-        })
-    }
-    // console.log("Incoming update body:", req.body);  
-   
-    try{
-        const editBody = req.body;
-        const updatedResult = await TripModel.updateOne( {_id: id, userId: userId },
-                                                        editBody,
-                                                        { runValidators: true  }) 
-        /// runValidators check the new content obeys the schema set on db.ts
-        /// maintains data integrity
-        
-        if (updatedResult.modifiedCount === 0){
-            return res.status(HttpStatusCode.BadRequest).json({
-                message: "No changes made or trip not found"
-            });
-        }                                        
-                                         
-        const updatedTrip = await TripModel.findOne({ userId, _id: id });
-        return res.status(HttpStatusCode.Ok).json({
-            message: "Trip updated", 
-            trip: updatedTrip
-            })
-    } catch {
-        return res.status(HttpStatusCode.ServerError).json({
-             error: "Server Error: Failed to update the trip"
-        })
-    }
+    const trip = await TripModel.findOne({ _id: req.params.id, userId: req.userId });
+    return res.status(HttpStatusCode.Ok).json({ message: "Trip updated", trip });
 });
 
-router.delete("/delete/:id", async function (req:CustomRequest, res) {
-    const userId = req.userId;
-    const { id } = req.params;
+router.delete("/delete/:id", async function (req: CustomRequest, res) {
+    const deletedTrip = await TripModel.deleteOne({ _id: req.params.id, userId: req.userId });
+    if (deletedTrip.deletedCount === 0) throw new AppError(HttpStatusCode.NotFound, "No trip found");
 
-    const trip = await TripModel.findOne({ userId, _id: id });
-    if (!trip){
-        return res.status(HttpStatusCode.BadRequest).json({
-            message: "Invalid Trip ID given to delete"
-        })
-    }
-  
-    try{
-        const deletedTrip = await TripModel.deleteOne({ _id: id, userId: userId })
-        if (deletedTrip.deletedCount === 0) {
-            return res.status(HttpStatusCode.BadRequest).json({
-                message: "Failed to delete trip"
-            });
-        }
-        return res.status(HttpStatusCode.Ok).json({
-            message: "Trip deleted",
-            deletedTrip: deletedTrip
-        })
-    } catch {
-        return res.status(HttpStatusCode.ServerError).json({
-             error: "Server Error: Failed to delete the trip"
-        })
-    }
+    // Remove the trip's content too, so it isn't left orphaned in the database
+    await ContentModel.deleteMany({ tripId: req.params.id, userId: req.userId });
+    return res.status(HttpStatusCode.Ok).json({ message: "Trip deleted", deletedTrip });
 });
 
 export default router;
