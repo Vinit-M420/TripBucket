@@ -63,34 +63,15 @@ router.put("/update", userAuth, async function (req: CustomRequest, res) {
 });
 
 router.patch("/forgotpass", userAuth, async function (req, res) {
-    const parsed = ForgotPassSchema.safeParse(req.body);
-    if (!parsed.success) {
-        return res.status(HttpStatusCode.Forbidden).json({ 
-            message: "Incorrect format" 
-        });
-    }
-    const { email, password } = req.body;
+    const { email, password } = ForgotPassSchema.parse(req.body);
 
     const user = await UserModel.findOne({ email });
-    if (!user) {
-        return res.status(HttpStatusCode.Forbidden).json({
-            message: "No user found with the provided email."
-        });
-    }
+    if (!user) throw new AppError(HttpStatusCode.NotFound, "No user found with the provided email.");
 
-    try{
-        const hashedPass = await bcrypt.hash(password, 10);
-        await user.updateOne({ password: hashedPass });
-        res.json({ message: "Updated your password" });
-    } 
-    catch {
-        return res.status(HttpStatusCode.ServerError).json({
-            message: "Error in updating the password"
-        })
-    }   
+    await user.updateOne({ password: await bcrypt.hash(password, 10) });
+    return res.status(HttpStatusCode.Ok).json({ message: "Updated your password" });
 });
 
-///
 router.get("/get", userAuth, async function (req:CustomRequest, res) {
     const userId = req.userId;
 
