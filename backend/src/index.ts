@@ -9,6 +9,8 @@ import { errorHandler } from "./middleware/error_handler.js";
 
 const app = express();
 dotenv.config();
+    
+if (!process.env.JWT_SECRET) throw new Error("JWT_SECRET is not set");
 
 app.use(cors());
 app.use(express.json());
