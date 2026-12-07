@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { Eye, EyeOff, Loader2, X } from 'lucide-react';
 import { useHidePassword, useTypeofAlertStore } from "../store";
@@ -26,23 +26,28 @@ const Login = () => {
         }
     }, []);
 
-    useEffect(() => {
-        return () => {
-            setToggleAlert(false);
-        };
+    // IDs of the pending "backend warming up" timers, so they can be cancelled
+    const alertTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+
+    const clearAlert = useCallback(() => {
+        alertTimers.current.forEach(clearTimeout);
+        alertTimers.current = [];
+        setToggleAlert(false);
     }, [setToggleAlert]);
+
+    // Cancel the timers and hide the alert when leaving the page
+    useEffect(() => clearAlert, [clearAlert]);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setIsLoading(true);
 
-        setTimeout(() => {
-                    setToggleAlert(true);
-                    // Hide alert after 3 seconds
-                    setTimeout(() => setToggleAlert(false), 15000);
+        // Show the warm-up alert only if login takes more than 5s, then hide it after 15s
+        const showTimer = setTimeout(() => {
+            setToggleAlert(true);
+            alertTimers.current.push(setTimeout(() => setToggleAlert(false), 15000));
         }, 5000);
-
-        // await new Promise(resolve => setTimeout(resolve, 30000));
+        alertTimers.current.push(showTimer);
 
         try {
             const response = await fetch(`${API_BASE}/api/v1/user/login`, {
@@ -53,22 +58,23 @@ const Login = () => {
 
             const data = await response.json().catch(() => ({}));
 
+            // Request finished: cancel the warm-up alert before showing any result
+            clearAlert();
+
             if (!response.ok) {
                 alert(data.message || "Login failed");
                 setIsLoading(false);
-                setToggleAlert(false);
-                return;              
+                return;
             }
 
             localStorage.setItem("token", data.token);
-            // setNavbarState("trip");
-            navigate("/trips"); 
-            
+            navigate("/trips");
+
         } catch (err) {
+            clearAlert();
             console.error("Error logging in:", err);
             alert("Network error. Please try again.");
             setIsLoading(false);
-            setToggleAlert(false);
         }
     };
 
