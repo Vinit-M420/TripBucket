@@ -28,46 +28,46 @@ const PublicContent = () => {
     useEffect(() => {
         window.scrollTo(0, 0);
 
+        // Show the "backend warming up" alert only if loading takes more than 3s
+        let hideAlertTimer: ReturnType<typeof setTimeout> | undefined;
+        const alertTimer = setTimeout(() => {
+            setToggleAlert(true);
+            hideAlertTimer = setTimeout(() => setToggleAlert(false), 10000);
+        }, 3000);
+
+        const clearAlert = () => {
+            clearTimeout(alertTimer);
+            clearTimeout(hideAlertTimer);
+            setToggleAlert(false);
+        };
+
         const fetchPublicTrip = async () => {
             try {
                 // console.time("Fetch Public Trip"); 
                 // await new Promise(resolve => setTimeout(resolve, 30000));
                 const res = await fetch(`${API_BASE}/api/v1/trip/public/${shareId}`);
             
-                if (!res.ok) throw new Error("Trip not found or private");
+                if (!res.ok) throw new Error("Trip not found or it's not a private trip");
                 const data = await res.json();
 
                 // Set trip data
                 setTripName(data.trip.destination);
                 setContents(data.contents);
-                setIsLoading(false);
-            } catch (err: any) {
-                setError(err.message);
+                
+            } catch (err) {
+                setError(err instanceof Error ? err.message : "Something went wrong");
             } finally {
                 // console.timeEnd("Fetch Public Trip"); 
+                setIsLoading(false);
+                clearAlert(); // loading is done, so the warm-up alert is no longer needed
             }
         };
 
-        // Start the fetch
         fetchPublicTrip();
 
-        const alertTimer = setTimeout(() => {
-            setToggleAlert(true);
-            const hideAlertTimer = setTimeout(() => {
-                setToggleAlert(false);
-            }, 10000);
-            return () => clearTimeout(hideAlertTimer);
-        }, 3000);
-
-        // Clean up the alert timer if component unmounts
-        return () => clearTimeout(alertTimer);
+        // On unmount (or shareId change), cancel both timers and hide the alert
+        return clearAlert;
     }, [shareId, setToggleAlert]);
-
-    useEffect(() => {
-        return () => {
-            setToggleAlert(false);
-        };
-    }, [setToggleAlert]);
 
     const handleClose = () => {
         setToggleAlert(false);
@@ -77,7 +77,7 @@ const PublicContent = () => {
     contentType === "all" ? contents : contents.filter((c) => c.type === contentType);
 
     const getYouTubeId = (url: string) => {
-        const regex = /(?:youtube\.com\/.*[?&]v=|youtu\.be\/)([^"&?\/\s]{11})/;
+        const regex = /(?:youtube\.com\/.*[?&]v=|youtu\.be\/)([^"&?/\s]{11})/;
         const match = url.match(regex);
         return match ? match[1] : null;
     };

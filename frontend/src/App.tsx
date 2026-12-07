@@ -46,7 +46,7 @@ function App() {
   return () => {
     window.removeEventListener('storage', handleStorageChange);
   };
- }, [location.pathname]); 
+ }, [location.pathname, token]); 
 
   const scrollToRef = (ref: React.RefObject<HTMLDivElement | null>) => {
     ref.current?.scrollIntoView({ behavior: "smooth" });
