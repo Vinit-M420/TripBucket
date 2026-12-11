@@ -25,7 +25,7 @@ export const PasswordField = ({ label, hint, hidden, onToggle, ...input }: Passw
         <input id={id} type={hidden ? "password" : "text"} spellCheck={false} autoCapitalize="none"
           aria-describedby={hint ? `${id}-hint` : undefined} className="field pr-13" {...input} />
         <button type="button" onClick={onToggle} aria-label={hidden ? "Show password" : "Hide password"}
-          className="icon-btn absolute right-1 top-1">
+          className="icon-btn absolute inset-y-0 right-1 my-auto">
           {hidden ? <EyeOff className="size-5" aria-hidden="true" /> : <Eye className="size-5" aria-hidden="true" />}
         </button>
       </div>
@@ -35,4 +35,4 @@ export const PasswordField = ({ label, hint, hidden, onToggle, ...input }: Passw
 };
 
 export const PASSWORD_HINT =
-  "Use at least 8 characters, with an uppercase letter, a lowercase letter, a number and a special character.";
+  "8+ characters with A–Z, a–z, a number and a symbol";

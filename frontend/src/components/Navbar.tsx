@@ -2,16 +2,22 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { Bars } from "../assets/bars";
 import { ChevronDown, CircleUser, X } from 'lucide-react';
 import ProfileDropDown from "./ProfileDropdown";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import LogoutOverlay from "./ui/LogoutOverlay";
 import { useDismiss } from "../lib/useDismiss";
 
 const API_BASE = import.meta.env.VITE_API_URL;
+
+// Long enough for the overlay to fade in and be read before the page behind it changes
+const LOGOUT_DELAY = 800;
 
 const Navbar = () => {
   const location = useLocation(); // Get current route
   const [toggleNavbar, setToggleNavbar] = useState(false);
   const [toggleProfileDropdown, setToggleProfileDropdown] = useState(false);
   const [userFname, setUserFname] = useState("");
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const navigate = useNavigate();
   const profileRef = useRef<HTMLDivElement>(null);
   const mobileMenuRef = useRef<HTMLDivElement>(null);
 
@@ -54,6 +60,21 @@ const Navbar = () => {
     }
   }, [location.pathname, isTripOrContentPage]); 
 
+  const handleLogout = () => {
+    // Log out straight away, so closing the tab during the animation can't leave the user logged in
+    localStorage.removeItem("token");
+    closeProfile();
+    setIsLoggingOut(true);
+
+    setTimeout(() => {
+      window.dispatchEvent(new Event("storage")); // tells App that the token is gone
+      navigate("/");
+      window.scrollTo({ top: 0, behavior: "instant" });
+      setUserFname("");
+      setIsLoggingOut(false);
+    }, LOGOUT_DELAY);
+  };
+
   const brand = (
     <Link to="/" translate="no" onClick={() => setToggleNavbar(false)}
       className="flex items-center gap-2.5 rounded-lg text-xl md:text-2xl font-semibold tracking-tight text-green-950">
@@ -92,7 +113,7 @@ const Navbar = () => {
               <ChevronDown aria-hidden="true"
                 className={`size-5 shrink-0 transition-transform duration-200 ${toggleProfileDropdown ? 'rotate-180' : ''}`} />
             </button>
-            {toggleProfileDropdown && <ProfileDropDown onClose={closeProfile} />}
+            {toggleProfileDropdown && <ProfileDropDown onClose={closeProfile} onLogout={handleLogout} />}
           </div>
         )}
       </div>
@@ -111,6 +132,7 @@ const Navbar = () => {
           </nav>
         </div>
       )}
+      <LogoutOverlay open={isLoggingOut} />
     </header>
   );
 };

@@ -50,7 +50,8 @@ function App() {
  }, [location.pathname, token]); 
 
   const scrollToRef = (ref: React.RefObject<HTMLDivElement | null>) => {
-    ref.current?.scrollIntoView({ behavior: "smooth" });
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    ref.current?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" });
   };
 
   return (
@@ -67,7 +68,8 @@ function App() {
               <Hero scrollToPublic={() => scrollToRef(publicRef)} />
               <Cities />
               <Features />
-              <div ref={publicRef}><Top3 /></div>
+              {/* The scroll margin is the height of the sticky navbar, so it doesn't cover the title */}
+              <div ref={publicRef} className="scroll-mt-16 md:scroll-mt-20"><Top3 /></div>
               <Footer />
             </>        
             )

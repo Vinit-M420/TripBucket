@@ -2,6 +2,9 @@
 @import url('./switzer.css');
 @import "tailwindcss";
 
+/* For laptop screens without much height, e.g. short:py-3 */
+@custom-variant short (@media (max-height: 780px));
+
 @layer base {
   /* Keeps the page from shifting when a modal hides the scrollbar */
   html {

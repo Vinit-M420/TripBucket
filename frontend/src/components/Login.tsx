@@ -80,14 +80,14 @@ const Login = () => {
     }
 
     return (
-        <div ref={loginRef} className="mx-auto flex min-h-[calc(100dvh-80px)] w-full max-w-md flex-col justify-center gap-4 px-5 py-5">
-            <div className="rounded-2xl border border-green-800 bg-white p-6 shadow-sm sm:p-8">
-                <div className="mb-6 text-center">
-                    <h1 className="text-4xl font-bold tracking-tight text-green-950">Log In</h1>
-                    <p className="mt-2 text-green-800">Build your bucket list</p>
+        <div ref={loginRef} className="mx-auto flex min-h-[calc(100dvh-80px)] w-full max-w-md flex-col justify-center gap-4 px-5 py-5 short:gap-3 short:py-3">
+            <div className="rounded-2xl border border-green-800 bg-white p-6 shadow-sm sm:p-8 short:py-5">
+                <div className="mb-6 text-center short:mb-4">
+                    <h1 className="text-4xl font-bold tracking-tight text-green-950 short:text-3xl">Log In</h1>
+                    <p className="mt-2 text-green-800 short:mt-1">Build your bucket list</p>
                 </div>
 
-                <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
+                <form className="flex flex-col gap-5 short:gap-3.5 short:[&_.field]:min-h-11" onSubmit={handleSubmit}>
                     {justSignedUp && !error && (
                         <Message tone="success">Your account is ready. Log in to start planning.</Message>
                     )}
@@ -99,7 +99,7 @@ const Login = () => {
                         value={password} disabled={isLoading} required
                         hidden={hidePassword} onToggle={setHidePassword}
                         onChange={(e) => setPassword(e.target.value)} />
-                    <button type="submit" disabled={isLoading} className="btn btn-primary btn-lg mt-3 w-full">
+                    <button type="submit" disabled={isLoading} className="btn btn-primary btn-lg mt-3 w-full short:mt-2 short:min-h-12">
                         {isLoading && <Loader2 className="size-5 animate-spin" aria-hidden="true" />}
                         {isLoading ? "Logging In…" : "Log In"}
                     </button>
