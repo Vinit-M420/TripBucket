@@ -7,21 +7,19 @@ const Note = ({ value }: { value?: string  }) => {
 
     const words = value.split(" ");
     const isLong = words.length > 40;
-    const preview = words.slice(0, 40).join(" ") + (isLong ? "..." : "");
+    const preview = words.slice(0, 40).join(" ") + (isLong ? "…" : "");
 
     return (
         <div>
-            <p className="whitespace-pre-wrap break-words text-gray-800">
+            <p className="whitespace-pre-wrap break-words leading-relaxed text-stone-800">
                 { isExpanded || !isLong ? value : preview }
             </p>
 
             {isLong && (
-                <div className="flex justify-center">
-                <button onClick={() => setIsExpanded(!isExpanded)}
-                className="text-green-700 hover:underline mt-1">
+                <button type="button" onClick={() => setIsExpanded(!isExpanded)} aria-expanded={isExpanded}
+                    className="mt-1 -ml-2 min-h-10 rounded-lg px-2 font-medium text-green-700 hover:text-green-900 hover:underline">
                     { isExpanded ? "Read Less" : "Read More" }
                 </button>
-                </div>
             )}
         </div>
 

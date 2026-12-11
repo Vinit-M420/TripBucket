@@ -1,8 +1,9 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { Bars } from "../assets/bars";
-import { ChevronDown, CircleUser } from 'lucide-react';
+import { ChevronDown, CircleUser, X } from 'lucide-react';
 import ProfileDropDown from "./ProfileDropdown";
 import { Link, useLocation } from "react-router-dom";
+import { useDismiss } from "../lib/useDismiss";
 
 const API_BASE = import.meta.env.VITE_API_URL;
 
@@ -11,6 +12,13 @@ const Navbar = () => {
   const [toggleNavbar, setToggleNavbar] = useState(false);
   const [toggleProfileDropdown, setToggleProfileDropdown] = useState(false);
   const [userFname, setUserFname] = useState("");
+  const profileRef = useRef<HTMLDivElement>(null);
+  const mobileMenuRef = useRef<HTMLDivElement>(null);
+
+  const closeProfile = useCallback(() => setToggleProfileDropdown(false), []);
+  const closeMobileMenu = useCallback(() => setToggleNavbar(false), []);
+  useDismiss(profileRef, toggleProfileDropdown, closeProfile);
+  useDismiss(mobileMenuRef, toggleNavbar, closeMobileMenu);
 
   // const isAuthPage = location.pathname === '/login' || location.pathname === '/signup';
   const isTripOrContentPage = location.pathname.includes('/trip') || location.pathname.includes('/content')
@@ -46,136 +54,64 @@ const Navbar = () => {
     }
   }, [location.pathname, isTripOrContentPage]); 
 
-  if (toggleNavbar) {
-    return (
-      <div className="fixed inset-0 bg-stone-100 z-50 mx-auto">
-        <div className="flex justify-between p-4 min-h-[60px] items-center md:hidden">
-          <Link to={isTripOrContentPage ? "" : "/"}>
-            <h1 className="font-bold md:text-2xl text-xl tracking-tight text-green-950 cursor-pointer">
-              TripBucket
-            </h1>
-          </Link>
-          <div
-            className={`border border-transparent hover:border hover:border-green-800 rounded-lg p-1
-            ${isTripOrContentPage ? "hidden" : 'flex'}`}
-            onClick={() => setToggleNavbar(!toggleNavbar)}
-          >
-            <Bars />
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-10 items-center mt-10">
-          <div className="flex items-center justify-center border-b border-gray-400 w-xs">
-            <Link to="/login">
-              <h2 className="md:text-lg text-base tracking-wide cursor-pointer text-green-800 hover:text-green-600 
-                    transition duration-200 pb-2"
-                onClick={() => setToggleNavbar(false)}>
-                Log In
-              </h2>
-            </Link>
-          </div>
-          <div className="flex items-center justify-center border-b border-gray-400 w-xs">
-            <Link to="/signup">
-              <h2
-                className="text-lg tracking-wide cursor-pointer text-green-800 hover:text-green-600 
-                    transition duration-200 pb-2"
-                onClick={() => setToggleNavbar(false)}
-              >
-                Sign Up
-              </h2>
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const brand = (
+    <Link to="/" translate="no" onClick={() => setToggleNavbar(false)}
+      className="flex items-center gap-2.5 rounded-lg text-xl md:text-2xl font-semibold tracking-tight text-green-950">
+      <img src="/favicon.svg" alt="" width={32} height={32} className="size-8" />
+      TripBucket
+    </Link>
+  );
 
   return (
-    <div>
-      <div className="top-0 left-0 w-full z-50 bg-stone-100 shadow-sm p-4 min-h-[80px] md:flex items-center hidden">
-        <div className="flex justify-between md:mx-20 mx-5 items-center w-full">
-          <div className="flex lg:gap-20 gap-10 items-center">
-            <div className="flex items-center">
-              <Link to="/">
-                <h1 className="font-bold md:text-2xl text-xl tracking-tight text-green-950 cursor-pointer">
-                  TripBucket
-                </h1>
-              </Link>
-            </div>
-          </div>
+    <header className="sticky top-0 z-40 bg-stone-100 shadow-[0_1px_0] shadow-green-800/15">
+      <div className="mx-auto flex min-h-16 md:min-h-20 max-w-6xl items-center justify-between gap-4 px-5">
+        {brand}
 
-          {/* Show Login/Signup buttons only on hero page */}
-          {isHeroPage && (
-            <div className="flex gap-5 items-center">
-              <Link to="/login">
-                <div className="bg-transparent rounded-2xl px-5 py-1 border-2 border-green-700 text-green-700
-                              transition duration-200 cursor-pointer hover:bg-green-100">
-                  <h2 className="text-lg">Log In</h2>
-                </div>
-              </Link>
-              <Link to="/signup">
-                <div className="bg-green-800 rounded-2xl px-5 py-1 text-stone-50 border-2 border-transparent
-                              transition duration-200 cursor-pointer hover:bg-green-700">
-                  <h2 className="text-lg">Sign Up</h2>
-                </div>
-              </Link>
-            </div>
-          )}
-
-          {/* Show profile dropdown on trip/content pages */}
-          {isTripOrContentPage && (
-            <div
-              className="flex gap-3 items-center cursor-pointer"
-              onClick={() => setToggleProfileDropdown(!toggleProfileDropdown)}
-            >
-              <CircleUser className="size-7" />
-              <div className="flex items-center">
-                <h2 className="font-bold text-xl">Hi {userFname}</h2>
-              </div>
-              <ChevronDown
-                className={`transition-transform duration-200 ${toggleProfileDropdown ? 'rotate-180' : 'rotate-0'}`}
-              />
-            </div>
-          )}
-        </div>
-      </div>
-
-      <div className="flex justify-between p-4 min-h-[60px] items-center md:hidden shadow-sm">
-        <Link to="/">
-          <h1 className="font-bold md:text-2xl text-xl tracking-tight text-green-950 cursor-pointer">
-            TripBucket
-          </h1>
-        </Link>
-
+        {/* Log in and sign up only show on the landing page */}
         {isHeroPage && (
-          <div
-            className="border border-transparent hover:border hover:border-green-800 rounded-lg p-1"
-            onClick={() => setToggleNavbar(!toggleNavbar)}
-          >
-            <Bars />
-          </div>
+          <>
+            <nav aria-label="Account" className="hidden md:flex items-center gap-3">
+              <Link to="/login" className="btn btn-secondary">Log In</Link>
+              <Link to="/signup" className="btn btn-primary">Sign Up</Link>
+            </nav>
+            <button type="button" className="icon-btn md:hidden" aria-label="Open menu" aria-expanded={toggleNavbar}
+              onClick={() => setToggleNavbar(true)}>
+              <Bars />
+            </button>
+          </>
         )}
 
+        {/* Profile menu on trip and content pages */}
         {isTripOrContentPage && (
-          <div
-            className="flex gap-2 items-center cursor-pointer hover:bg-stone-200 p-1 rounded-xl"
-            onClick={() => setToggleProfileDropdown(!toggleProfileDropdown)}
-          >
-            <CircleUser className="size-5" />
-            <div className="flex items-center">
-              <h2 className="font-bold text-md">Hi {userFname}</h2>
-            </div>
-            <ChevronDown
-              className={`size-5 transition-transform duration-200 ${toggleProfileDropdown ? 'rotate-180' : 'rotate-0'}`}
-            />
+          <div ref={profileRef} className="relative min-w-0">
+            <button type="button" aria-expanded={toggleProfileDropdown}
+              className="flex min-h-11 max-w-full items-center gap-2 rounded-xl px-2.5 font-medium text-green-950 transition-colors duration-200 hover:bg-green-100 md:text-lg"
+              onClick={() => setToggleProfileDropdown(!toggleProfileDropdown)}>
+              <CircleUser className="size-6 shrink-0" aria-hidden="true" />
+              <span className="truncate">Hi {userFname}</span>
+              <ChevronDown aria-hidden="true"
+                className={`size-5 shrink-0 transition-transform duration-200 ${toggleProfileDropdown ? 'rotate-180' : ''}`} />
+            </button>
+            {toggleProfileDropdown && <ProfileDropDown onClose={closeProfile} />}
           </div>
         )}
       </div>
 
-      {toggleProfileDropdown && (
-        <ProfileDropDown setToggleProfileDropdown={setToggleProfileDropdown} />
+      {toggleNavbar && (
+        <div ref={mobileMenuRef} className="fixed inset-0 z-50 bg-stone-100 md:hidden">
+          <div className="flex min-h-16 items-center justify-between px-5">
+            {brand}
+            <button type="button" className="icon-btn" aria-label="Close menu" autoFocus onClick={closeMobileMenu}>
+              <X className="size-6" aria-hidden="true" />
+            </button>
+          </div>
+          <nav aria-label="Account" className="mx-auto mt-8 flex max-w-xs flex-col gap-3 px-5">
+            <Link to="/login" className="btn btn-secondary" onClick={closeMobileMenu}>Log In</Link>
+            <Link to="/signup" className="btn btn-primary" onClick={closeMobileMenu}>Sign Up</Link>
+          </nav>
+        </div>
       )}
-    </div>
+    </header>
   );
 };
 

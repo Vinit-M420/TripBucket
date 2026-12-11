@@ -1,22 +1,26 @@
-import { useEffect, useState, useRef } from 'react';
-import { Link, useParams } from "react-router-dom";
-import { MemoizedPlusCircle } from '../assets/pluscircle';
+import { useCallback, useEffect, useState, useRef } from 'react';
+import { useParams } from "react-router-dom";
+import { EllipsisVertical } from 'lucide-react';
 import ContentDropdown from './ContentDropdown';
-import {MemoizedLeft} from '../assets/left';
+import ContentList from './ContentList';
+import ItineraryHeader from './ItineraryHeader';
 import AddContent from './AddContent';
 import EditContent from './EditContent';
-import { fetchContent } from '../utils/fetchContents';
-import type { ContentTypeState, ContentItem } from '../types/ContentItem';
-import { fetchTripName } from '../utils/fetchTripName';
 import FilterDropDown from './FilterDropDown';
-import { useModalStore, useToggleAddStore, useTypeofAlertStore } from '../store';
-import { FileText, Play , Image, Link as LinkIcon, EllipsisVertical, X , ListFilter, Loader2 } from 'lucide-react';
 import { FilterTabs } from './FilterTabContent';
-import Note from './Note';
+import AddButton from './ui/AddButton';
+import PageLoader from './ui/PageLoader';
+import Toast from './ui/Toast';
+import { fetchContent } from '../utils/fetchContents';
+import { fetchTrip } from '../utils/fetchTrip';
+import type { tripInterface } from '../types/tripInterface';
+import type { ContentTypeState, ContentItem } from '../types/ContentItem';
+import { useModalStore, useToggleAddStore, useTypeofAlertStore } from '../store';
+import { useDismiss } from '../lib/useDismiss';
 
 const TripContent = () => {
     const { tripId } = useParams();
-    const [tripName, setTripName] = useState<string | null>(null);
+    const [trip, setTrip] = useState<tripInterface | null>(null);
     const [contentType, setContentType] = useState<ContentTypeState>("all");
     const [openDropdownId, setOpenDropdownId] = useState<number | null>(null);
     const [content, setContent] = useState<ContentItem[]>([])
@@ -24,25 +28,17 @@ const TripContent = () => {
     const {isEditContentOpen, openEditContent} = useModalStore();
 
     const [selectedContentId, setSelectedContentId] = useState<number | null>(null);
-    const [filterToggle, setFilterToggle] = useState<boolean>(false);
     const {toggleAlert, setToggleAlert} = useTypeofAlertStore();
-    const modalAlert = useRef<HTMLDivElement>(null);
     const [isLoading, setIsLoading] = useState<boolean>(true);
 
-    // const typeOn: string = "bg-green-800 text-stone-50  hover:bg-green-700";
-    // const typeOff: string = "hover:border-2 hover:border-green-800 text-green-700";    
+    const menuRef = useRef<HTMLDivElement>(null);
+    const closeMenu = useCallback(() => setOpenDropdownId(null), []);
+    useDismiss(menuRef, openDropdownId !== null, closeMenu);
     
     useEffect(() => {
         if (!tripId) return;
 
-        const loadTripName = async () => {
-        try {
-            const destination = await fetchTripName(tripId);
-            setTripName(destination);
-        } catch (error) {
-            console.error('Error loading trip name:', error);
-        }
-        };
+        const loadTrip = async () => setTrip(await fetchTrip(tripId));
 
     const loadContent = async () => {
         try {
@@ -54,27 +50,19 @@ const TripContent = () => {
         }
     };      
             
-        loadTripName();
+        loadTrip();
         loadContent();
     }, [tripId]);
 
     useEffect(() => {
         const showAlert = setTimeout(() => setToggleAlert(false), 3000);
-        
-        return () => {
-            clearTimeout(showAlert);
-            setFilterToggle(false);
-        }
-    }, [toggleAlert])
+        return () => clearTimeout(showAlert);
+    }, [toggleAlert, setToggleAlert])
 
-    
-
-    const handleClose = () => {
-        setToggleAlert(false);
-    }
-
-    const filteredContent =
-    contentType === "all" ? content : content.filter((c) => c.type === contentType);
+    const selectType = useCallback((type: ContentTypeState) => {
+        setContentType(type);
+        setOpenDropdownId(null);
+    }, []);
 
     const refreshContent = async () => {
         if (!tripId) return;
@@ -82,196 +70,74 @@ const TripContent = () => {
         setContent(tripsContent);
     }
 
-    const getYouTubeId = (url: string) => {
-        const regex = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/;
-        const match = url.match(regex);
-        return match ? match[1] : null;
-    };
-    
-    if (isLoading) {
-        return (
-            <div className="fixed inset-0 bg-[#fafaf9] bg-opacity-90 flex flex-col justify-center 
-                                items-center z-50">
-                    <Loader2 className="w-16 h-16 text-green-700 animate-spin" />
-                    <p className="text-green-900 mt-4 text-lg font-semibold">Loading your Itinerary</p>
-                </div>
-        );
-    }
-
+    if (isLoading) return <PageLoader label="Loading your itinerary…" />;
 
     return (
-        <div className="bg-stone-50 min-h-screen w-full flex flex-col items-center mx-auto gap-5 mt-10 px-4">
-            <div>   
-                
-                {/* Header  */}
-                <div className='flex justify-between items-center'>
-                    <div className='flex gap-2 my-5 items-center w-full max-w-6xl mx-auto px-2 sm:px-4'>
-                        <Link to='/trips'>
-                            <div className="bg-green-800 rounded-2xl px-5 py-1 text-stone-50 flex gap-2 items-center
-                                            transition duration-200 cursor-pointer hover:bg-green-700"
-                                
-                                >
-                                <MemoizedLeft />
+        <div className="page">
+            <ItineraryHeader
+                trip={trip ?? { destination: "Your" }}
+                back={{ to: "/trips", label: "Back to your trips" }}
+                action={<FilterDropDown contentType={contentType} onSelect={selectType} />}
+            />
+
+            <FilterTabs contentType={contentType} onSelect={selectType} />
+
+            <ContentList
+                items={content}
+                contentType={contentType}
+                emptyMessage={
+                    <>
+                        <h2 className="text-xl font-semibold text-green-800">Nothing saved yet</h2>
+                        <p className="mx-auto mt-1 mb-5 max-w-sm">Keep notes, links, photos and videos for this trip in one place.</p>
+                        <button type="button" className="btn btn-primary" onClick={() => setToggleAddContent(true)}>Add Content</button>
+                    </>
+                }
+                renderMenu={(item) => (
+                    <div ref={openDropdownId === item._id ? menuRef : undefined} className="relative -mr-2 -mt-1.5">
+                        <button type="button" className="icon-btn" aria-label={`Options for ${item.title || item.type}`}
+                            aria-expanded={openDropdownId === item._id}
+                            onClick={() => {
+                                setSelectedContentId(item._id);
+                                setOpenDropdownId(openDropdownId === item._id ? null : item._id);
+                            }}>
+                            <EllipsisVertical className="size-5" aria-hidden="true" />
+                        </button>
+
+                        {openDropdownId === item._id && (
+                            <div className="absolute right-0 top-full z-30">
+                                <ContentDropdown
+                                    tripId={tripId}
+                                    contentId={item._id}
+                                    setOpenDropdownId={setOpenDropdownId}
+                                    refreshContent={refreshContent}
+                                />
                             </div>
-                        </Link> 
-                        <h1 className="text-green-800 md:text-2xl text-xl font-bold truncate">
-                            {tripName} Itinerary 
-                        </h1>      
+                        )}
                     </div>
-                    <div className='md:hidden flex'>
-                        <div className='hover:border border-green-800 rounded-lg p-1'
-                            onClick={() => setFilterToggle(!filterToggle)}>
-                            <ListFilter className='size-6'/>
-                        </div>
-                    </div>
-                </div>
-                
-                {/* Filter Tabs */}
-                    <FilterTabs
-                    contentType={contentType}
-                    setContentType={setContentType}
-                    setOpenDropdownId={setOpenDropdownId}
-                    />     
-                
-                {/* Content Part */}
-                <div className={`columns-1 md:columns-2 lg:columns-3 gap-5 mx-auto lg:w-6xl md:w-2xl w-xs mb-10`}>
-                                
-                    {filteredContent.map((item) => (
-                        <div key={item._id}
-                            className="mb-5 break-inside-avoid border-2 border-green-200 rounded-xl p-4 
-                                        shadow hover:shadow-lg transition">
-                            <div className='flex justify-between'>  
-                                <div className='flex gap-2 items-center text-green-800 mb-1'>
-                                    {item.type === "note"  && <FileText className='size-5' /> }
-                                    {item.type === "image" && <Image className='size-5' /> }
-                                    {item.type === "video" && <Play className='size-5' /> }
-                                    {item.type === "link"  && <LinkIcon className='size-5' /> }
-                                    <h3 className="font-semibold text-lg text-green-800">
-                                        {item.title }
-                                    </h3>
-                                </div>
-                                <div className="relative">
-                                    <div className="border border-transparent rounded-2xl p-1
-                                                hover:border hover:border-green-800 hover:bg-stone-100 cursor-pointer"
-                                        onClick={() =>
-                                        setOpenDropdownId(openDropdownId === item._id ? null : item._id)}>
-                                        <EllipsisVertical className="size-5" />
-                                    </div>
+                )}
+            />
 
-                                    {openDropdownId === item._id && (
-                                        <div className="absolute right-0 mt-1 z-50"
-                                        onClick={() => {
-                                            setSelectedContentId(item._id);
-                                                                                    
-                                            }}>
-                                        <ContentDropdown 
-                                            tripId={tripId}
-                                            contentId={item._id}
-                                            setOpenDropdownId={setOpenDropdownId}
-                                            refreshContent={refreshContent} 
-                                        />
-                                        </div>
-                                    )}
-                                    </div>
+            <AddButton label="Add Content" onClick={() => setToggleAddContent(!toggleAddContent)} />
 
-                            </div>
-                            {item.type === "note" && ( <Note value={item.value} />)}
-
-                            {item.type === "link" && (
-                                <a href={item.value} target="_blank" 
-                                className="text-blue-600 underline w-full whitespace-pre-wrap" >
-                                    {/* Visit Link */} 
-                                    {item.value}
-                                </a>
-                            )}
-                            {item.type === "video" && (() => {
-                                const videoId = getYouTubeId(item.value ?? '');
-                                return videoId ? (
-                                    <div className="w-full place-content-center">
-                                        <a href={item.value}  target="_blank" rel="noopener noreferrer" 
-                                        className="block w-full overflow-hidden shadow-lg hover:opacity-90 transition relative">
-                                            <img alt="YouTube thumbnail" 
-                                            className="w-full"
-                                            src={`https://img.youtube.com/vi/${videoId}/hqdefault.jpg`}  />
-
-                                            <div className="absolute inset-0 flex items-center justify-center">
-                                            <Play size={40} 
-                                            className="text-white drop-shadow-lg opacity-90 bg-green-800
-                                             rounded-3xl p-1" />
-                                            </div>
-                                        </a>
-                                    </div>
-                                ) : (
-                                    <a href={item.value} target="_blank" className="text-red-500 underline">
-                                    Watch Video
-                                    </a>
-                                );
-                                })()}
-
-                            {item.type === 'image' && 
-                                <img src={item.value} className='column-1' ></img>
-                            }
-                            </div>
-                    )) }                
-                </div>
-            </div>
-
-        <div className="fixed bottom-6 lg:right-15 md:right-10 sm:bottom">
-            <div className='group flex justify-start bg-green-800 text-white p-3 rounded-3xl 
-            hover:bg-green-700 transition-all duration-300 cursor-pointer items-center overflow-hidden'
-                  onClick={() => { setToggleAddContent(!toggleAddContent) }}>
-                <div className="flex-shrink-0"><MemoizedPlusCircle /></div>
-                <h3 className='text-lg whitespace-nowrap transition-all duration-300 
-                w-0 group-hover:w-auto group-hover:ml-2 opacity-0 group-hover:opacity-100'>
-                    Add Content
-                </h3>
-            </div>
-        </div>
-            
-            {toggleAddContent && 
-            <AddContent 
-                tripId={tripId}
-                refreshContent={refreshContent}
-                onClose={() => setToggleAddContent(false)} 
-                toggleAddTrip={false}
+            {toggleAddContent &&
+                <AddContent
+                    tripId={tripId}
+                    refreshContent={refreshContent}
+                    onClose={() => setToggleAddContent(false)}
+                    toggleAddTrip={false}
                 />
             }
 
-            {isEditContentOpen  && 
-                <EditContent 
+            {isEditContentOpen &&
+                <EditContent
                     tripId={tripId}
-                    contentId={selectedContentId}                  
+                    contentId={selectedContentId}
                     refreshContent={refreshContent}
-                    onClose={() => openEditContent(!isEditContentOpen)} 
-                    />
-            } 
-
-            {filterToggle &&
-                (<div className="absolute right-5 mt-15 z-50">
-                <FilterDropDown 
-                    setContentType={setContentType} /> 
-                </div>
-                )
+                    onClose={() => openEditContent(false)}
+                />
             }
-            
-            {toggleAlert ? (
-            <div ref={modalAlert} role="alert"
-                className='fixed inset-x bottom-0 flex items-center justify-between p-4 mb-4 text-sm text-green-800 
-                border border-green-300 rounded-lg bg-green-50 w-[200px] h-10 z-50'>
-                <div className="flex items-center">
-                    <svg className="shrink-0 inline w-4 h-4 me-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 20 20">
-                        <path d="M10 .5a9.5 9.5 0 1 0 9.5 9.5A9.51 9.51 0 0 0 10 .5ZM9.5 4a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3ZM12 15H8a1 1 0 0 1 0-2h1v-3H8a1 1 0 0 1 0-2h2a1 1 0 0 1 1 1v4h1a1 1 0 0 1 0 2Z"/>
-                    </svg>
-                    <span className="sr-only">Info</span>
-                    <span className="font-medium">Deleted!</span> 
-                    </div>
-                    <div onClick={handleClose}>
-                        <X className='size-3' />
-                    </div>
-                </div>
-            ) : (null)}
-            
 
+            {toggleAlert && <Toast onClose={() => setToggleAlert(false)}>Content deleted</Toast>}
         </div>
     )
 }

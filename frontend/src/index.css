@@ -1,5 +1,4 @@
-@import "tailwindcss";
-
+/* Tailwind itself is imported once, in App.css */
 body {
   overflow-x: hidden;
 }

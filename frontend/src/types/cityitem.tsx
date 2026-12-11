@@ -1,6 +1,7 @@
+import type { ComponentType } from "react"
+
 export interface CityItem {
   city: string
   country: string | undefined
-  icon: string
-  color: string
+  Scene: ComponentType
 }

@@ -13,6 +13,7 @@ import Cities from './components/Cities';
 import Footer from './components/Footer';
 import EditProfile from './components/EditProfile';
 import Features from './components/Features';
+import { MotionConfig } from 'motion/react';
 // import { useNavbarStore } from './store';
 
 
@@ -53,8 +54,10 @@ function App() {
   };
 
   return (
-    <div className="bg-stone-50 transition-colors duration-200 min-h-screen scroll-smooth">
+    <MotionConfig reducedMotion="user">
+    <div className="bg-stone-50 min-h-screen">
       <Navbar />
+      <main>
       <Routes>
         <Route path="/" element={
           token ? (
@@ -64,7 +67,7 @@ function App() {
               <Hero scrollToPublic={() => scrollToRef(publicRef)} />
               <Cities />
               <Features />
-              <div ref={publicRef}> <Top3 /> </div>
+              <div ref={publicRef}><Top3 /></div>
               <Footer />
             </>        
             )
@@ -81,7 +84,9 @@ function App() {
         <Route path="/public/:shareId" element={ <PublicContent /> } />
         <Route path="/profile" element={ <EditProfile /> } />
       </Routes>
+      </main>
     </div>
+    </MotionConfig>
   )
 }
 

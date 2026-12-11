@@ -1,8 +1,10 @@
 import { useNavigate, Link } from "react-router-dom";
-import { useEffect, useRef, useState } from "react";
-import { Eye, EyeOff } from 'lucide-react';
+import { useRef, useState } from "react";
+import { Loader2 } from 'lucide-react';
 import { useHidePassword } from "../store";
-import gsap from "gsap";
+import { useReveal } from "../lib/useReveal";
+import { TextField, PasswordField, PASSWORD_HINT } from "./ui/fields";
+import Message from "./ui/Message";
 
 const API_BASE = import.meta.env.VITE_API_URL; 
 
@@ -11,22 +13,18 @@ const Signup = () => {
     const [name, setName] = useState("");
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
+    const [isLoading, setIsLoading] = useState(false);
+    const [error, setError] = useState("");
     const {hidePassword, setHidePassword} = useHidePassword();
     const navigate = useNavigate(); 
     const signupRef = useRef<HTMLDivElement | null>(null);
 
-    useEffect(() => {
-        if (signupRef.current) {
-        gsap.fromTo(
-            signupRef.current,
-            { y: -50, opacity: 0 },
-            { y: 0, opacity: 1, duration: 1, ease: "power2.out" }
-        );
-        }
-    }, []);
+    useReveal(signupRef);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        setIsLoading(true);
+        setError("");
 
         try{
             const response = await fetch(`${API_BASE}/api/v1/user/signup`, {
@@ -39,81 +37,53 @@ const Signup = () => {
             const data = await response.json();
 
             if (!response.ok){
-                alert(data.message || "Signup failed");
+                setError(data.message || "Signup failed. Check your details and try again.");
                 return;
             }
 
-            alert("You're successfully Signed up!");
-            navigate("/login");
+            navigate("/login", { state: { justSignedUp: true } });
 
         } catch(err){
             console.error("Error signing up:", err);
-            alert("Network error. Please try again.");
+            setError("Couldn’t reach TripBucket. Check your connection and try again.");
+        } finally {
+            setIsLoading(false);
         }
     }
 
     return (
-        <div ref={signupRef} className="flex flex-col justify-center items-center gap-5 h-[calc(100dvh-80px)] px-4">
-           
-            <div className="border border-green-800 rounded-2xl py-5 w-full max-w-xl shadow">
-                <div className="flex flex-col justify-center items-center">
-                    <h1 className="md:text-3xl text-2xl text-black font-bold">Create Account</h1>
-                    <h2 className="md:text-base text-sm text-green-800">Welcome to TripBucket</h2>
+        <div ref={signupRef} className="mx-auto flex min-h-[calc(100dvh-80px)] w-full max-w-md flex-col justify-center gap-4 px-5 py-5">
+            <div className="rounded-2xl border border-green-800 bg-white p-6 shadow-sm sm:p-8">
+                <div className="mb-6 text-center">
+                    <h1 className="text-4xl font-bold tracking-tight text-green-950">Create Account</h1>
+                    <p className="mt-2 text-green-800">Welcome to TripBucket</p>
+                </div>
 
-                    <form className="w-[80%] max-w-sm py-4" onSubmit={handleSubmit}>
-                        <label className="md:text-base text-sm text-black pl-2">Name</label><br/>
-                        <input className="bg-green-100 rounded-2xl w-full p-3 mt-2 my-4 shadow border-1 border-green-800
-                                            placeholder:text-green-600"
-                                type="text" placeholder="Enter your Name" 
-                                onChange={(e) => setName(e.target.value)} value={name} required />
-                        <br/>
-                        <label className="md:text-base text-sm text-black pl-2">Email</label><br/>
-                        <input className="bg-green-100 rounded-2xl w-full p-3 mt-2 my-4 shadow border-1 border-green-800
-                                            placeholder:text-green-600"
-                                type="text" placeholder="Enter your email" 
-                                onChange={(e) => setEmail(e.target.value)} value={email} required />
-                        <br/>
-                        <label className="md:text-base text-sm text-black pl-2">Password</label>
-                        <div className="flex relative items-center ">
-                            <input className="bg-green-100 rounded-2xl w-full p-3 my-2 shadow border border-green-800
-                                                placeholder:text-green-600 placeholder:text-base"
-                                    type={hidePassword ? "password" : 'text'} 
-                                    placeholder="Enter your password" 
-                                    onChange={(e) => setPassword(e.target.value)} value={password} required/>
-                            <div className="absolute right-5" 
-                                onClick={() => setHidePassword()}>
-                                {hidePassword ? <EyeOff /> : <Eye />}
-                            </div>
-                        </div>
-                        <div className="flex flex-col gap-2 items-center mb-5">
-                            <h4 className="text-xs text-center">
-                                Password should contain one uppercase, lowercase, number and special character
-                            </h4>
-                            <h4 className="text-xs text-center">
-                                Password should have atleast 8 characters 
-                            </h4>
-                        </div>
-                        
-                        <button className="w-full bg-green-800 rounded-2xl px-10 py-2 text-stone-50 
-                                        md:text-lg text-md border-2 border-transparent transition duration-200 
-                                        cursor-pointer hover:bg-green-700" 
-                                type="submit">Sign Up</button>
-                    </form>
-                </div>
+                <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
+                    {error && <Message tone="error">{error}</Message>}
+                    <TextField label="Name" type="text" name="name" autoComplete="name"
+                        placeholder="First and last name" value={name} disabled={isLoading} required
+                        onChange={(e) => setName(e.target.value)} />
+                    <TextField label="Email" type="email" name="email" autoComplete="email" spellCheck={false}
+                        placeholder="you@example.com" value={email} disabled={isLoading} required
+                        onChange={(e) => setEmail(e.target.value)} />
+                    <PasswordField label="Password" name="password" placeholder="*****" autoComplete="new-password" hint={PASSWORD_HINT}
+                        value={password} disabled={isLoading} required
+                        hidden={hidePassword} onToggle={setHidePassword}
+                        onChange={(e) => setPassword(e.target.value)} />
+                    <button type="submit" disabled={isLoading} className="btn btn-primary btn-lg mt-3 w-full">
+                        {isLoading && <Loader2 className="size-5 animate-spin" aria-hidden="true" />}
+                        {isLoading ? "Creating Account…" : "Sign Up"}
+                    </button>
+                </form>
             </div>
-            
-            <div className="flex justify-end w-full max-w-xl mr-5">
-                <div className="flex gap-5">
-                    <h3 className="flex items-center md:text-base text-sm">Already have an account?</h3>
-                    <div className="bg-transparent rounded-2xl px-5 py-1 border-2 border-green-700 text-green-700
-                                    transition duration-200 cursor-pointer hover:bg-green-100"
-                        >
-                            <Link to='/login'><h2 className="md:text-base text-sm">Log In</h2></Link>
-                    </div> 
-                </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-sm text-stone-700">
+                <p>Already have an account?</p>
+                <Link to="/login" className="btn btn-secondary btn-sm">Log In</Link>
             </div>
         </div>
     )
 }
 
-export default Signup
+export default Signup;

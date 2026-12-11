@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
-import { MemoizedLeft } from "../assets/left";
-import { Eye, EyeOff } from "lucide-react";
+import { TextField, PasswordField, PASSWORD_HINT } from "./ui/fields";
+import BackLink from "./ui/BackLink";
+import Message from "./ui/Message";
+import PageLoader from "./ui/PageLoader";
 
 const API_BASE = import.meta.env.VITE_API_URL;
 
@@ -52,7 +53,7 @@ const EditProfile = () => {
         setError("");
 
         try {
-            const body: any = { firstName, lastName, email };
+            const body: { firstName: string; lastName: string; email: string; password?: string } = { firstName, lastName, email };
             
             // Only include password if user entered one
             if (password) {
@@ -84,125 +85,40 @@ const EditProfile = () => {
         }
     };
 
-    if (loading) {
-        return (
-            <div className="flex justify-center items-center h-screen">
-                <div className="text-green-800 text-xl">Loading profile...</div>
-            </div>
-        );
-    }
+    if (loading) return <PageLoader label="Loading your profile…" />;
 
     return (
-        <div className="flex flex-col gap-5 min-h-[calc(100dvh-80px)] px-4 mt-10">
-            <div className='flex gap-2 my-5 items-center w-full max-w-6xl mx-auto px-2 sm:px-4'>
-                <Link to='/trips'>
-                    <div className="bg-green-800 rounded-2xl px-5 py-1 text-stone-50 flex gap-2 items-center
-                                    transition duration-200 cursor-pointer hover:bg-green-700">
-                        <MemoizedLeft />
-                    </div>
-                </Link>
-                <h1 className="text-green-800 md:text-2xl text-xl font-bold truncate">
-                    Back to Trips
-                </h1>
+        <div className="page">
+            <div className="mb-8 flex items-center gap-4">
+                <BackLink to="/trips" label="Back to your trips" />
+                <p className="text-xl font-semibold text-green-800 md:text-2xl">Back to Trips</p>
             </div>
 
-            <div className="flex justify-center items-center pb-10">
-                <div className="border border-green-800 rounded-2xl py-5 w-full max-w-xl shadow">
-                    <div className="flex flex-col justify-center items-center">
-                        <h1 className="md:text-3xl text-2xl text-black font-bold">Edit Profile</h1>
-                        <h2 className="md:text-base text-sm text-green-800">Update your information</h2>
-
-                        {updateMessage && (
-                            <div className="mt-4 bg-green-100 border border-green-800 text-green-800 px-4 py-2 rounded-2xl">
-                                {updateMessage}
-                            </div>
-                        )}
-
-                        {error && (
-                            <div className="mt-4 bg-red-100 border border-red-800 text-red-800 px-4 py-2 rounded-2xl">
-                                {error}
-                            </div>
-                        )}
-
-                        <form className="w-[80%] max-w-sm py-4" onSubmit={handleSubmit}>
-                            <label className="md:text-base text-sm text-black pl-2">First Name</label><br />
-                            <input
-                                className="bg-green-100 rounded-2xl w-full p-3 mt-2 my-4 shadow border-1 border-green-800
-                                            placeholder:text-green-600"
-                                type="text"
-                                placeholder="Enter your first name"
-                                onChange={(e) => setFirstName(e.target.value)}
-                                value={firstName}
-                                required
-                            />
-                            <br />
-
-                            <label className="md:text-base text-sm text-black pl-2">Last Name</label><br />
-                            <input
-                                className="bg-green-100 rounded-2xl w-full p-3 mt-2 my-4 shadow border-1 border-green-800
-                                            placeholder:text-green-600"
-                                type="text"
-                                placeholder="Enter your last name"
-                                onChange={(e) => setLastName(e.target.value)}
-                                value={lastName}
-                                
-                            />
-                            <br />
-
-                            <label className="md:text-base text-sm text-black pl-2">Email</label><br />
-                            <input
-                                className="bg-green-100 rounded-2xl w-full p-3 mt-2 my-4 shadow border-1 border-green-800
-                                            placeholder:text-green-600"
-                                type="email"
-                                placeholder="Enter your email"
-                                onChange={(e) => setEmail(e.target.value)}
-                                value={email}
-                                required
-                            />
-                            <br />
-
-                            <label className="md:text-base text-sm text-black pl-2">
-                                New Password <span className="text-xs text-gray-600">(leave blank to keep current)</span>
-                            </label>
-                            <div className="flex relative items-center">
-                                <input
-                                    className="bg-green-100 rounded-2xl w-full p-3 my-2 shadow border border-green-800
-                                                placeholder:text-green-600 placeholder:text-base"
-                                    type={hidePassword ? "password" : 'text'}
-                                    placeholder="Enter new password (optional)"
-                                    onChange={(e) => setPassword(e.target.value)}
-                                    value={password}
-                                />
-                                <div
-                                    className="absolute right-5 cursor-pointer"
-                                    onClick={() => setHidePassword(!hidePassword)}
-                                >
-                                    {hidePassword ? <EyeOff /> : <Eye />}
-                                </div>
-                            </div>
-
-                            {password && (
-                                <div className="flex flex-col gap-2 items-center mb-5">
-                                    <h4 className="text-xs text-center">
-                                        Password should contain one uppercase, lowercase, number and special character
-                                    </h4>
-                                    <h4 className="text-xs text-center">
-                                        Password should have atleast 8 characters
-                                    </h4>
-                                </div>
-                            )}
-
-                            <button
-                                className="w-full bg-green-800 rounded-2xl px-10 py-2 text-stone-50 
-                                        md:text-lg text-md border-2 border-transparent transition duration-200 
-                                        cursor-pointer hover:bg-green-700"
-                                type="submit"
-                            >
-                                Update Profile
-                            </button>
-                        </form>
-                    </div>
+            <div className="mx-auto max-w-lg rounded-2xl border border-green-800 bg-white p-6 shadow-sm sm:p-10">
+                <div className="mb-6 text-center">
+                    <h1 className="text-3xl font-semibold text-green-950">Edit Profile</h1>
+                    <p className="mt-1 text-green-800">Update your information</p>
                 </div>
+
+                <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
+                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                        <TextField label="First Name" type="text" name="firstName" autoComplete="given-name"
+                            value={firstName} required onChange={(e) => setFirstName(e.target.value)} />
+                        <TextField label="Last Name" type="text" name="lastName" autoComplete="family-name"
+                            value={lastName} onChange={(e) => setLastName(e.target.value)} />
+                    </div>
+                    <TextField label="Email" type="email" name="email" autoComplete="email" spellCheck={false}
+                        value={email} required onChange={(e) => setEmail(e.target.value)} />
+                    <PasswordField label="New Password (optional)" name="password" autoComplete="new-password"
+                        hint={password ? PASSWORD_HINT : "Leave blank to keep your current password."}
+                        value={password} hidden={hidePassword} onToggle={() => setHidePassword(!hidePassword)}
+                        onChange={(e) => setPassword(e.target.value)} />
+
+                    {updateMessage && <Message tone="success">{updateMessage}</Message>}
+                    {error && <Message tone="error">{error}</Message>}
+
+                    <button type="submit" className="btn btn-primary mt-1 w-full">Update Profile</button>
+                </form>
             </div>
         </div>
     );

@@ -2,18 +2,119 @@
 @import url('./switzer.css');
 @import "tailwindcss";
 
-body {
-  font-family: 'Switzer', sans-serif;
-  background-color: #fafaf9; /* stone-50 */
+@layer base {
+  /* Keeps the page from shifting when a modal hides the scrollbar */
+  html {
+    scrollbar-gutter: stable;
+  }
 
+  body {
+    font-family: 'Switzer', sans-serif;
+    background-color: var(--color-stone-50);
+    color: var(--color-stone-900);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+
+  button, a, select, [role="button"] {
+    touch-action: manipulation;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-green-700);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+    /* A spinner is the only sign that something is loading, so slow it instead of stopping it */
+    .animate-spin {
+      animation-duration: 3s !important;
+    }
+  }
 }
 
-.masonry {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  grid-auto-rows: 10px; 
-  gap: 20px;
-}
-.masonry-item {
-  break-inside: avoid;
+/* Shared pieces, so every page uses the same buttons, fields and cards */
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 min-h-11 px-5 rounded-2xl border-2
+      text-base font-medium whitespace-nowrap transition-colors duration-200
+      disabled:opacity-60 disabled:cursor-not-allowed;
+  }
+  /* The one main action of a page, and a quiet alternative beside it */
+  .btn-lg {
+    @apply min-h-14 text-lg font-semibold;
+  }
+  .btn-sm {
+    @apply min-h-10 px-4 rounded-xl border text-sm;
+  }
+  .btn-primary {
+    @apply bg-green-800 border-green-800 text-stone-50
+      hover:bg-green-700 hover:border-green-700 active:bg-green-900;
+  }
+  /* For use on dark green and photos */
+  .btn-light {
+    @apply bg-stone-50 border-stone-50 text-green-900
+      hover:bg-green-100 hover:border-green-100 active:bg-green-200;
+  }
+  .btn-secondary {
+    @apply bg-stone-50 border-green-700 text-green-700
+      hover:bg-green-100 hover:text-green-800 active:bg-green-200;
+  }
+  .icon-btn {
+    @apply inline-flex items-center justify-center size-10 shrink-0 rounded-xl text-green-900
+      transition-colors duration-200 hover:bg-green-100 active:bg-green-200;
+  }
+
+  .field {
+    @apply w-full min-h-12 px-4 py-2.5 rounded-xl border border-green-800/50 bg-green-50 text-stone-900
+      placeholder:text-green-800/65 transition-colors duration-200
+      hover:border-green-800 focus:border-green-800 focus:bg-white
+      disabled:opacity-60;
+  }
+  .field-label {
+    @apply block mb-1.5 text-sm font-medium text-stone-900;
+  }
+
+  .menu {
+    @apply min-w-40 p-1.5 rounded-xl border border-green-800/20 bg-white shadow-lg;
+  }
+  .menu-item {
+    @apply flex w-full items-center gap-2.5 min-h-10 px-3 rounded-lg text-left text-stone-900
+      transition-colors duration-150 hover:bg-green-100 hover:text-green-900;
+  }
+
+  .page {
+    @apply w-full max-w-6xl mx-auto px-5 pt-8 pb-28 md:pt-12;
+  }
+  .page-title {
+    @apply text-2xl md:text-3xl font-semibold text-green-800;
+  }
+  /* Deep green with the same dots as the world map */
+  .dotted-green {
+    @apply bg-green-900;
+    background-image: radial-gradient(color-mix(in oklab, var(--color-green-300) 22%, transparent) 1.2px, transparent 1.6px);
+    background-size: 14px 14px;
+  }
+  /* Link in a card's title that makes the whole card clickable */
+  .card-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+  .section-title {
+    @apply text-3xl md:text-5xl font-bold tracking-tight text-green-800 text-center;
+  }
 }

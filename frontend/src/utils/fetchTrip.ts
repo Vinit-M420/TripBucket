@@ -1,6 +1,7 @@
-const API_BASE = import.meta.env.VITE_API_URL; 
+import type { tripInterface } from '../types/tripInterface';
+const API_BASE = import.meta.env.VITE_API_URL;
 
-export const fetchTripName = async (tripId: string) => {
+export const fetchTrip = async (tripId: string): Promise<tripInterface | null> => {
     try {
         const response = await fetch(`${API_BASE}/api/v1/trip/single/${tripId}`, {
             method: "GET",
@@ -13,21 +14,13 @@ export const fetchTripName = async (tripId: string) => {
         if (!response.ok) {
             const errorText = await response.text();
             console.error("Backend error:", errorText);
-            throw new Error("Failed to fetch trip name");
+            throw new Error("Failed to fetch trip");
         }
 
         const data = await response.json();
-        
-        if (data.trip && data.trip.destination) {
-            return data.trip.destination;
-        } else {
-            // console.log(data.trip.destination);
-            return "Trip not found";
-            
-        }
-        
+        return data.trip ?? null;
     } catch (err) {
-        console.error("Error fetching trip name:", err);
-        return "Unknown Destination";
+        console.error("Error fetching trip:", err);
+        return null;
     }
 };

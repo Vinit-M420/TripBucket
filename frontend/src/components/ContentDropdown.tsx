@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {MemoizedEdit} from '../assets/edit';
 import {MemoizedTrash} from '../assets/trash';
 import { useModalStore, useTypeofAlertStore } from '../store';
@@ -8,8 +9,8 @@ const ContentDropdown = ({tripId, contentId, setOpenDropdownId, refreshContent}:
 {
   const { setToggleAlert } = useTypeofAlertStore();
   const { isEditContentOpen, openEditContent} = useModalStore();
+  const [confirming, setConfirming] = useState(false);
 
-  
   const deleteContent = async () => {
         try {
             const response = await fetch(`${API_BASE}/api/v1/content/${tripId}/delete/${contentId}`, {
@@ -34,38 +35,30 @@ const ContentDropdown = ({tripId, contentId, setOpenDropdownId, refreshContent}:
         }
   };
 
-  const handleDelete = async () => {
-        try {
-            await deleteContent();
-            
-        } catch (err) {
-            console.error("Error deleting content:", err);
-        }
-  };
-        
   return (
-    <div className="bg-stone-200 shadow-xl w-32">
-      <div className="flex flex-col">
-        <div className="flex gap-2 border border-transparent p-2 cursor-pointer 
-                transition-all duration-200 hover:border-green-800"
-            onClick={() => { setOpenDropdownId(null); 
-              // setToggleEditContent(!toggleEditContent);
-              openEditContent(!isEditContentOpen);
-              // console.log("Edit content btn clicked", contentId);
-              }}>
-          <MemoizedEdit />
-          <h2>Edit</h2>
-        </div>
-        <div className="flex gap-2 border border-transparent p-2 cursor-pointer 
-                transition-all duration-200  hover:border-green-800"
-            onClick={() => { 
-              setOpenDropdownId(null); 
-              handleDelete();
-            }}>
-            <MemoizedTrash />
-          <h2>Delete</h2>
-        </div>
-      </div>
+    <div className="menu w-44">
+      <button type="button" className="menu-item"
+        onClick={() => {
+          setOpenDropdownId(null);
+          openEditContent(!isEditContentOpen);
+        }}>
+        <MemoizedEdit />
+        Edit
+      </button>
+      {/* Deleting can't be undone, so it takes a second click */}
+      <button type="button"
+        className={`menu-item ${confirming ? "bg-green-800 text-white hover:bg-green-700 hover:text-white" : ""}`}
+        onClick={() => {
+          if (!confirming) {
+            setConfirming(true);
+            return;
+          }
+          setOpenDropdownId(null);
+          deleteContent();
+        }}>
+        <MemoizedTrash />
+        <span aria-live="polite">{confirming ? "Confirm Delete" : "Delete"}</span>
+      </button>
     </div>
   );
 };

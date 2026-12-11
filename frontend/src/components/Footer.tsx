@@ -1,16 +1,14 @@
 import { Heart } from "lucide-react";
+import { Link } from "react-router-dom";
 
-const Footer = () => {
-  return (
-    <div className="bottom-0 w-full">
-
-      <div className="flex justify-center mt-8">
-        <h2 className="text-base md:text-lg text-green-800 flex items-center gap-1">
-          Made with <Heart className="w-4 h-4 md:w-5 md:h-5 text-green-800 fill-white" /> by Vinit
-        </h2>
-      </div>
-    </div>
-  );
-};
+const Footer = () => (
+  <footer className="dotted-green px-5 pb-8 pt-20 text-center">
+    <h2 className="text-3xl font-bold tracking-tight text-white md:text-5xl">Start with one place you’ve always wanted to see</h2>
+    <Link to="/signup" className="btn btn-light mt-8">Create Your Bucket List</Link>
+    <p className="mt-20 flex items-center justify-center gap-1.5 text-green-100">
+      Made with <Heart className="size-4 fill-current" role="img" aria-label="love" /> by Vinit
+    </p>
+  </footer>
+);
 
 export default Footer;

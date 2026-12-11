@@ -1,67 +1,21 @@
 import { AnimatedList } from "./ui/animated-list"
 import { cn } from "../lib/utils"
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { useRef } from "react";
+import { useRef, useState } from "react";
+import { useInView } from "motion/react";
+import PlaneRoute from "./ui/PlaneRoute";
+import * as scenes from "./CityScenes";
 import type { CityItem } from "../types/cityitem";
-gsap.registerPlugin(ScrollTrigger);
-
 
 const CityArray: CityItem[] = [
-  {
-    city: "Barcelona",
-    country: "Spain",
-    icon: "🏖️",
-    color: "#E32636", 
-  },
-  {
-    city: "Tokyo",
-    country: "Japan",
-    icon: "🗼",
-    color: "#BC002D", 
-  },
-  {
-    city: "Singapore",
-    country: "Singapore",
-    icon: "🦁",
-    color: "#ED2939", 
-  },
-  {
-    city: "Rio De Janeiro",
-    country: "Brazil",
-    icon: "🕺",
-    color: "#FFC107",
-  },
-  {
-    city: "Venice",
-    country: "Italy",
-    icon: "🛶",
-    color: "#009246", 
-  },
-  {
-    city: "San Francisco",
-    country: "USA",
-    icon: "🌉",
-    color: "#B22234",
-  },
-  {
-    city: "Copenhagen",
-    country: "Denmark",
-    icon: "🧜‍♀️",
-    color: "#C8102E", 
-  },
-  {
-    city: "St. Petersburg",
-    country: "Russia",
-    icon: "🏛️",
-    color: "#003087", 
-  },
-  {
-    city: "Kuala Lumpur",
-    country: "Malaysia",
-    icon: "🏙️",
-    color: "#FFD700", 
-  },
+  { city: "Barcelona", country: "Spain", Scene: scenes.Barcelona },
+  { city: "Tokyo", country: "Japan", Scene: scenes.Tokyo },
+  { city: "Singapore", country: "Singapore", Scene: scenes.Singapore },
+  { city: "Rio De Janeiro", country: "Brazil", Scene: scenes.Rio },
+  { city: "Venice", country: "Italy", Scene: scenes.Venice },
+  { city: "San Francisco", country: "USA", Scene: scenes.SanFrancisco },
+  { city: "Copenhagen", country: "Denmark", Scene: scenes.Copenhagen },
+  { city: "St. Petersburg", country: "Russia", Scene: scenes.StPetersburg },
+  { city: "Kuala Lumpur", country: "Malaysia", Scene: scenes.KualaLumpur },
 ]
 
 // Function to shuffle an array (Fisher-Yates algorithm)
@@ -76,68 +30,52 @@ function shuffleArray<T>(array: T[]): T[] {
 
 
 
-const City = ({ city, country, icon, color }: CityItem) => {
+const City = ({ city, country, Scene }: CityItem) => {
   return (
-    <figure
-      className={cn(
-        "relative mx-auto min-h-fit w-full max-w-[400px] cursor-pointer overflow-hidden rounded-2xl p-4",
-        // animation styles
-        "transition-all duration-200 ease-in-out hover:scale-[103%]",
-        // light styles
-        "bg-white [box-shadow:0_0_0_1px_rgba(0,0,0,.03),0_2px_4px_rgba(0,0,0,.05),0_12px_24px_rgba(0,0,0,.05)]",
-      )}
-    >
-      <div className="flex flex-row items-center gap-3">
-        <div
-          className="flex size-10 items-center justify-center rounded-2xl"
-          style={{
-            backgroundColor: color,
-          }}
-        >
-          <span className="text-lg">{icon}</span>
-        </div>
-        <div className="flex flex-col overflow-hidden">
-          <figcaption className="flex flex-row items-center text-lg font-medium whitespace-pre text-black">
-            <span className="text-sm sm:text-lg">{city}</span>
-          </figcaption>
-          <p className="text-sm font-normal text-black/60">{country}</p>
-        </div>
+    <figure className="mx-auto flex w-full max-w-[440px] items-center gap-4 rounded-xl border border-green-800/15 bg-white p-3 shadow-sm
+                       transition duration-200 ease-in-out hover:scale-[103%] hover:shadow-md">
+      {/* White edge and soft shadow, like a postage stamp */}
+      <div className="size-16 shrink-0 overflow-hidden rounded-lg border-3 border-white shadow-md ring-1 ring-stone-200">
+        <Scene />
       </div>
+      <figcaption className="min-w-0">
+        <span className="block truncate text-lg font-medium text-stone-900">{city}</span>
+        <span className="block text-sm text-stone-600">{country}</span>
+      </figcaption>
     </figure>
   )
 }
 
-
-
 export default function Cities({ className }: { className?: string }) {
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const listRef = useRef<HTMLDivElement | null>(null);
-  const shuffledCities = shuffleArray(CityArray);
+  // Shuffle once, so the order doesn't change when the page re-renders
+  const [cities] = useState(() => shuffleArray(CityArray));
+
+  // Start the list once, when a third of the section has been scrolled into view
+  const sectionRef = useRef<HTMLElement>(null);
+  const hasBeenSeen = useInView(sectionRef, { once: true, amount: 0.33 });
 
   return (
-    <div
-      ref={containerRef}
-      className={cn(
-        "relative flex gap-10 h-[500px] w-full flex-col overflow-hidden p-2 my-25",
-        className
-      )}
-    >
-      <div className="flex items-center justify-center">
-        <h3 className="font-semibold md:text-4xl text-3xl text-green-800 text-center">
-          Where Will Your Next Adventure Take You?
-        </h3>
-      </div>
+    <section ref={sectionRef} className={cn("dotted-green overflow-hidden", className)}>
+      <div className="mx-auto grid max-w-6xl gap-10 px-5 pt-16 lg:grid-cols-2 lg:items-center lg:gap-16 lg:pt-0">
+        <div>
+          <h2 className="text-center text-3xl font-bold tracking-tight text-white md:text-5xl lg:text-left lg:text-6xl lg:leading-[1.05]">
+            Where Will Your Next Adventure Take You?
+          </h2>
+          <PlaneRoute className="mt-10 hidden w-96 text-green-300 lg:block" />
+        </div>
 
-      <div ref={listRef}>
-        <AnimatedList>
-          {shuffledCities.map((item, idx) => (
-            <div key={idx} className="animated-list-item">
-              <City {...item} />
-            </div>
-          ))}
-        </AnimatedList>
+        {/* Fades out at the bottom, and on wide screens at the top too */}
+        <div className="h-[440px] overflow-hidden px-3 pt-3 [mask-image:linear-gradient(to_bottom,black_55%,transparent)]
+                        lg:h-[600px] lg:pt-16 lg:[mask-image:linear-gradient(to_bottom,transparent,black_12%,black_65%,transparent)]">
+          {hasBeenSeen && (
+            <AnimatedList>
+              {cities.map((item) => (
+                <City key={item.city} {...item} />
+              ))}
+            </AnimatedList>
+          )}
+        </div>
       </div>
-      <div className="from-background pointer-events-none absolute inset-x-0 bottom-0 h-1/4 bg-gradient-to-t"></div>
-    </div>
+    </section>
   );
 }
