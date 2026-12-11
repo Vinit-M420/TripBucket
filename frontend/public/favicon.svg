@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#166534"/>
+  <!-- handle -->
+  <path d="M13 35V27a19 19 0 0 1 38 0v8" fill="none" stroke="#f5f5f4" stroke-width="4"/>
+  <!-- plane -->
+  <path transform="translate(33 21.5) rotate(45) scale(.85)" d="M0-12.5c1.6 0 2.6 1.8 2.6 4v4.5L12 3v4L2.6 4.5V8.5L6 11v2.5L0 12l-6 1.5V11l3.400-2.5V4.5L-12 7V3l9.400-7v-4.5c0-2.2 1-4 2.6-4z" fill="#fbbf24"/>
+  <!-- bucket -->
+  <path d="M10 34h44a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2z" fill="#f5f5f4"/>
+  <path d="M13 44h38l-3.2 11.8a3 3 0 0 1-2.9 2.2H19.1a3 3 0 0 1-2.9-2.2z" fill="#f5f5f4"/>
+</svg>
