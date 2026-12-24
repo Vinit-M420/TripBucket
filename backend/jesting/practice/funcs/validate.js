@@ -8,6 +8,6 @@ function validateItem(item) {
   return true;
 }
 
-module.exports = { validateItem };
+export default { validateItem };
 
 

@@ -1,4 +1,4 @@
-const { validateItem } = require("../funcs/validate");
+const { validateItem } = require("../funcs/validate").default;
 
 describe("validateItem", () => {
     test("item check", () => {
