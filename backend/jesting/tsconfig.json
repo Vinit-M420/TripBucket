@@ -6,5 +6,7 @@
     "noEmit": true,
     "types": ["node", "jest"]
   },
+  // "files": [] stops tsc from erroring while tests/ is still empty
+  "files": [],
   "include": ["tests/**/*.ts"]
 }
