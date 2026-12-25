@@ -62,10 +62,9 @@ router.put("/update", userAuth, async function (req: CustomRequest, res) {
     return res.status(HttpStatusCode.Ok).json({ message: "Updated your user details" });
 });
 
-router.patch("/forgotpass", userAuth, async function (req, res) {
+router.patch("/forgotpass", userAuth, async function (req: CustomRequest, res) {
     const { email, password } = ForgotPassSchema.parse(req.body);
-
-    const user = await UserModel.findOne({ email });
+    const user = await UserModel.findOne({ _id : req.userId, email });
     if (!user) throw new AppError(HttpStatusCode.NotFound, "No user found with the provided email.");
 
     await user.updateOne({ password: await bcrypt.hash(password, 10) });
