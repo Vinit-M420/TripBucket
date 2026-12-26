@@ -64,6 +64,7 @@ describe("POST /signup", () => {
 
     test("New user creation", async () => {
         jest.spyOn(UserModel, "exists").mockResolvedValue(null as any);
+        jest.spyOn(UserModel, "create").mockResolvedValue({} as any);
         const res = await request(app).post("/user/signup").send(user);
         expect(res.statusCode).toBe(200);
         expect(res.body).toEqual({ message: "User created Successfully" });

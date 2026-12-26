@@ -39,11 +39,21 @@ describe("User Auth testing", () => {
     })
 
     test("Garbage token", () => {
-        // const token = jwt.sign({ id : "vinit"}, "test-garbage");
         const {req, res, next} = createMocks("not-a-secret");
 
         userAuth(req, res, next);
         expect(next).toHaveBeenCalledTimes(0);
+        expect(res.json).toHaveBeenCalledWith({message: "Forbidden: Invalid User"})
+        expect(res.status).toHaveBeenCalledWith(401);
+    })
+
+    test("Token signed with wrong secret", () => {
+        const token = jwt.sign({ id : "vinit"}, "wrong-secret");
+        const {req, res, next} = createMocks(token);
+
+        userAuth(req, res, next);
+        expect(next).not.toHaveBeenCalled();
+        expect(req.userId).toBeUndefined();
         expect(res.json).toHaveBeenCalledWith({message: "Forbidden: Invalid User"})
         expect(res.status).toHaveBeenCalledWith(401);
     })
