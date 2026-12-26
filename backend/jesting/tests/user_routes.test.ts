@@ -82,4 +82,32 @@ describe("POST /signup", () => {
         expect(await bcrypt.compare(user.password, saved.password)).toBe(true);
         
     })
-})
+});
+
+describe("POST /login", () => {
+    // A wrong password and an unknown email give the same 401 message
+    test("Same Invalid email/password error message", async () => {
+        const findOne = jest.spyOn(UserModel, "findOne");
+        const credentials = { email: user.email, password: user.password };
+
+        // Case 1: no account has this email
+        findOne.mockResolvedValueOnce(null as any);
+        const unknownEmail = await request(app).post("/user/login").send(credentials);
+
+        // Case 2: the account exists, but its password is a different one
+        const otherHash = await bcrypt.hash("Different@123", 4);
+        findOne.mockResolvedValueOnce({ _id: "507f1f77bcf86cd799439011", password: otherHash } as any);
+        const wrongPassword = await request(app).post("/user/login").send(credentials);
+
+        expect(unknownEmail.status).toBe(401);
+        expect(unknownEmail.body.message).toBe("Invalid email or password");
+
+        expect(wrongPassword.status).toBe(401);
+        expect(wrongPassword.body).toEqual(unknownEmail.body);
+    })
+});
+
+describe("PATCH /user/forgotpass", () => {
+    // Another user's email is rejected (fails today; write the test, then fix the route)
+
+});
