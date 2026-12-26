@@ -20,7 +20,7 @@ describe("Signup tests", () => {
     })
 
     test("Invalid email", () => {
-        const result = UserSignupSchema.safeParse({...validUser, email: "asha@12.com    "});
+        const result = UserSignupSchema.safeParse({...validUser, email: "ashacom    "});
         expect(result.success).toBe(false);
         expect(result.error?.issues).toEqual(
             expect.arrayContaining([

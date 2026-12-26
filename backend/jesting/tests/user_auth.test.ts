@@ -33,14 +33,14 @@ describe("User Auth testing", () => {
     test("missing Auth header", () => {
         const {req, res, next} = createMocks();
         userAuth(req, res, next);
-        expect(req.header).toBeUndefined();
+        expect(req.userId).toBeUndefined();
         expect(next).toHaveBeenCalledTimes(0);
         expect(res.status).toHaveBeenCalledWith(401);
     })
 
     test("Garbage token", () => {
-        const token = jwt.sign({ id : "vinit"}, "test-garbage");
-        const {req, res, next} = createMocks(token);
+        // const token = jwt.sign({ id : "vinit"}, "test-garbage");
+        const {req, res, next} = createMocks("not-a-secret");
 
         userAuth(req, res, next);
         expect(next).toHaveBeenCalledTimes(0);

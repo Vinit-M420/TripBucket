@@ -1,0 +1,84 @@
+import { jest } from "@jest/globals";
+import express from "express";
+import request from "supertest";
+import router from "../../src/routes/user.js";
+import { UserModel } from "../../src/db/db.js";
+import { errorHandler } from "../../src/middleware/error_handler.js";
+import { UserSignupSchema } from "../../src/schemas/user_schema.js";
+import bcrypt from "bcrypt";
+
+
+const app = express();
+app.use("/user", router);
+app.use(errorHandler);   // turns thrown errors into 400/403/...
+
+afterEach(() => jest.restoreAllMocks());
+
+const user = { firstName: "Vinit", email: 'vinit@test.com', password: "hahaHA@123" }
+
+describe("POST /signup", () => {
+    const messagesFor = (password: unknown) => {
+        const result = UserSignupSchema.safeParse({ ...user, password });
+        return result.error?.issues.map((i) => i.message) ?? [];
+    };
+
+    test.each([
+        { password: undefined,                message: "Password is required" },
+        { password: "Abc@123",                message: "Password must be at least 8 characters" },
+        { password: "Aa1@" + "a".repeat(69),  message: "Password must be at most 72 characters" },
+        { password: "hello@123",              message: "Password must contain an uppercase letter" },
+        { password: "HELLO@123",              message: "Password must contain a lowercase letter" },
+        { password: "Hello@world",            message: "Password must contain a number" },
+        { password: "Hello1234",              message: "Password must contain a special character" },
+        ])("rejects password: $message", ({ password, message }) => {
+        expect(messagesFor(password)).toEqual([message]);
+    });
+
+    test("empty password returns every failed rule", () => {
+        expect(messagesFor("")).toEqual([
+            "Password must be at least 8 characters",
+            "Password must contain an uppercase letter",
+            "Password must contain a lowercase letter",
+            "Password must contain a number",
+            "Password must contain a special character",
+        ]);
+    });
+
+    test.each([
+        { name: "8 characters",  password: "Abcde@12" },
+        { name: "72 characters", password: "Aa1@" + "a".repeat(68) },
+        ])("accepts password with exactly $name", ({ password }) => {
+        expect(messagesFor(password)).toEqual([]);
+    });
+
+
+    test("rejects a duplicate email", async () => {
+        jest.spyOn(UserModel, "exists").mockResolvedValue({ _id: 1} as any);
+        const created = jest.spyOn(UserModel, "create").mockResolvedValue({} as any);
+        const res = await request(app).post("/user/signup").send(user);
+
+        expect(res.status).toBe(403);
+        expect(res.body.message).toBe("You are already signed up");
+        expect(created).not.toHaveBeenCalled();
+    });
+
+    test("New user creation", async () => {
+        jest.spyOn(UserModel, "exists").mockResolvedValue(null as any);
+        const res = await request(app).post("/user/signup").send(user);
+        expect(res.statusCode).toBe(200);
+        expect(res.body).toEqual({ message: "User created Successfully" });
+        expect(res.body.message).toContain("User created Successfully");
+    })
+
+    test("check if password is hashed", async () => {
+        jest.spyOn(UserModel, "exists").mockResolvedValue(null as any);
+        const created = jest.spyOn(UserModel, "create").mockResolvedValue({} as any);
+        await request(app).post("/user/signup").send(user);
+        // 4. Get the object the route passed to create
+        const saved = created.mock.calls[0]![0] as any;
+
+        expect(saved.password).not.toBe(user.password);
+        expect(await bcrypt.compare(user.password, saved.password)).toBe(true);
+        
+    })
+})
