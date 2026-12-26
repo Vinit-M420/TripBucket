@@ -6,6 +6,9 @@ import { UserModel } from "../../src/db/db.js";
 import { errorHandler } from "../../src/middleware/error_handler.js";
 import { UserSignupSchema } from "../../src/schemas/user_schema.js";
 import bcrypt from "bcrypt";
+import jwt from "jsonwebtoken";
+
+process.env.JWT_SECRET = "test-secret";
 
 
 const app = express();
@@ -108,6 +111,32 @@ describe("POST /login", () => {
 });
 
 describe("PATCH /user/forgotpass", () => {
-    // Another user's email is rejected (fails today; write the test, then fix the route)
+    // Another user's email is rejected
+    // forgotpass takes email and password
+    // first we need find the user using email given, if true we update the password.
+    
+    const myId = "507f1f77bcf86cd799439011";
+    const otherId = "507f1f77bcf86cd799439099";
+    const token = jwt.sign({ id: myId }, "test-secret");
+
+    test("unknown mail to give 404", async () => {
+        jest.spyOn(UserModel, "findOne").mockResolvedValueOnce(null as any);
+        const unknownEmail = await request(app).patch("/user/forgotpass").set("Authorization" , token).send(user);
+
+        expect(unknownEmail.status).toBe(404);
+        expect(unknownEmail.body.message).toBe("No user found with the provided email.")
+    });
+
+    test("another user's email is rejected", async () => {
+        const updateOne = jest.fn<() => Promise<any>>().mockResolvedValue({});
+        jest.spyOn(UserModel, "findOne").mockResolvedValueOnce({ _id: otherId, updateOne } as any);
+        const otherUser = await request(app).patch("/user/forgotpass").set("Authorization" , token)
+            .send({ email: "someone@a.com", password: user.password });
+        
+        expect(otherUser.status).toBe(403);
+        expect(updateOne).toHaveBeenCalledTimes(0);
+
+    });
+    
 
 });
