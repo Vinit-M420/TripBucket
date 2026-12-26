@@ -137,6 +137,22 @@ describe("PATCH /user/forgotpass", () => {
         expect(updateOne).toHaveBeenCalledTimes(0);
 
     });
+
+    test("user can reset their own password", async () => {
+        const updateOne = jest.fn<(update: { password: string }) => Promise<any>>().mockResolvedValue({});
+        jest.spyOn(UserModel, "findOne").mockResolvedValueOnce({ _id: myId, updateOne } as any);
+        const res = await request(app).patch("/user/forgotpass").set("Authorization" , token)
+            .send({ email: user.email, password: user.password });
+
+        expect(res.status).toBe(200);
+        expect(res.body.message).toBe("Updated your password");
+        expect(updateOne).toHaveBeenCalledTimes(1);
+
+        // The new password is saved as a hash, not as plain text
+        const saved = updateOne.mock.calls[0]![0];
+        expect(saved.password).not.toBe(user.password);
+        expect(await bcrypt.compare(user.password, saved.password)).toBe(true);
+    });
     
 
 });
