@@ -29,7 +29,7 @@ Do you have your travel bucket list in mind? Do you want to build itineraries fo
 2. Create a MongoDB Atlas cluster (or use local MongoDB). Copy the connection URI.
 3. Create an .env file and add the MongoDB URI in your .env file
     ```env
-        MONGODB_URI=mongodb+srv://<username>:<password>@cluster0.xxxxx.mongodb.net/tripbucket
+        MONGOOSE_URI=mongodb+srv://<username>:<password>@cluster0.xxxxx.mongodb.net/tripbucket
         PORT=3000
         JWT_SECRET=your_strong_secret_here
     ```

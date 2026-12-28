@@ -1,0 +1,12 @@
+{
+  // Used by ts-jest and the editor for the real tests; the build uses ../tsconfig.json
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "..",
+    "noEmit": true,
+    "types": ["node", "jest"]
+  },
+  // "files": [] stops tsc from erroring while tests/ is still empty
+  "files": [],
+  "include": ["tests/**/*.ts"]
+}

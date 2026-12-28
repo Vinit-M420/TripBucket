@@ -67,6 +67,9 @@ router.patch("/forgotpass", userAuth, async function (req: CustomRequest, res) {
     const user = await UserModel.findOne({ _id : req.userId, email });
     if (!user) throw new AppError(HttpStatusCode.NotFound, "No user found with the provided email.");
 
+    if (user._id.toString() !== req.userId)
+        throw new AppError(HttpStatusCode.Forbidden, "You can only change your own password");
+
     await user.updateOne({ password: await bcrypt.hash(password, 10) });
     return res.status(HttpStatusCode.Ok).json({ message: "Updated your password" });
 });

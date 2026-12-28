@@ -1,0 +1,8 @@
+# Read by GitGuardian's command line tool (ggshield) and editor extension.
+# The check on GitHub pull requests uses the exclusions set in the GitGuardian dashboard.
+version: 2
+
+secret:
+  ignored_paths:
+    # Made-up passwords and JWT secrets used by the backend tests
+    - "backend/jesting/**/*"
